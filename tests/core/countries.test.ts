@@ -92,6 +92,36 @@ describe('getCountryByDialCode', () => {
   it('returns undefined when no match', () => {
     expect(getCountryByDialCode(countries, '999')).toBeUndefined();
   });
+
+  it('ignores digits after the dial code when no country has area codes', () => {
+    expect(getCountryByDialCode(countries, '1', '2368791999')?.code).toBe('US');
+  });
+
+  describe('with NANP area codes', () => {
+    const all = getAllCountries();
+
+    it('picks the country an area code belongs to', () => {
+      expect(getCountryByDialCode(all, '1', '2368791999')?.code).toBe('CA');
+      expect(getCountryByDialCode(all, '1', '2642351234')?.code).toBe('AI');
+      expect(getCountryByDialCode(all, '1', '2125550123')?.code).toBe('US');
+    });
+
+    it('falls back to US for shared, unknown or incomplete area codes', () => {
+      for (const national of ['8005550123', '5005550123', '5685550123', '23', '']) {
+        expect(getCountryByDialCode(all, '1', national)?.code, national).toBe('US');
+      }
+      expect(getCountryByDialCode(all, '1')?.code).toBe('US');
+    });
+
+    it('exposes each country\'s area codes', () => {
+      const byCode = (code: string) => all.find((c) => c.code === code)!;
+      expect(byCode('CA').areaCodes).toContain('236');
+      expect(byCode('AI').areaCodes).toEqual(['264']);
+      expect(byCode('US').areaCodes).toContain('212');
+      expect(byCode('US').areaCodes).not.toContain('800');
+      expect(byCode('GB').areaCodes).toBeUndefined();
+    });
+  });
 });
 
 describe('getAllCountries', () => {

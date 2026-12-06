@@ -139,7 +139,7 @@ npm run generate-data
 
 The generator pins a libphonenumber commit in `METADATA_REVISION`. Update that revision deliberately, run generation with Node.js 24, and review the country changes. `data/metadata-source.json` records the source revision and SHA-256. Verification failures exit unsuccessfully before writing either artifact.
 
-This runs `scripts/generate-data.mjs`, which produces the JSON file with format masks, dial codes, validation lengths, and priorities for all countries.
+This runs `scripts/generate-data.mjs`, which produces the JSON file with format masks, dial codes, validation lengths, and priorities for all countries, plus the area codes of the 25 countries sharing `+1`. Those are derived from each territory's number patterns in the same metadata: a code goes to the one country whose patterns accept it, and codes several countries accept (toll-free, personal, premium) go to none. Generation fails if the patterns use regex syntax the derivation does not understand, or disagree with a territory's `leadingDigits`.
 
 After regenerating:
 1. Spot-check a few countries for correctness

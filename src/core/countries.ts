@@ -12,6 +12,16 @@ export function getFlag(code: string): string {
   );
 }
 
+/** Unpack `CountryData.ac`: base64 of a bitmap where bit n (LSB first) marks area code 200 + n. */
+function decodeAreaCodes(bitmap: string): string[] {
+  const bytes = atob(bitmap);
+  const codes: string[] = [];
+  for (let n = 0; n < bytes.length * 8; n++) {
+    if ((bytes.charCodeAt(n >> 3) >> (n & 7)) & 1) codes.push(String(200 + n));
+  }
+  return codes;
+}
+
 export function processCountryData(raw: CountryData[]): Country[] {
   return raw.map((d) => ({
     code: d.c,
@@ -25,6 +35,7 @@ export function processCountryData(raw: CountryData[]): Country[] {
     priority: d.pri,
     displayNationalPrefix: !!d.dp,
     exampleNumber: d.ex ?? null,
+    ...(d.ac ? { areaCodes: decodeAreaCodes(d.ac) } : {}),
   }));
 }
 
@@ -43,11 +54,29 @@ export function getAllCountries(): Country[] {
   return _allCountries;
 }
 
-/** Returns the highest-priority country for a shared dial code (e.g., US for +1) */
+/** The country whose area code starts `nationalNumber`, among those sharing `dialCode`. */
+export function getCountryByAreaCode(
+  countries: Country[],
+  dialCode: string,
+  nationalNumber: string,
+): Country | undefined {
+  return countries.find((c) => c.dialCode === dialCode
+    && c.areaCodes?.some((code) => nationalNumber.startsWith(code)));
+}
+
+/**
+ * Returns the country for a dial code. When several share it (e.g., +1), pass the
+ * digits typed after it: an area code that belongs to one country picks it
+ * (`+1 236` is CA). Otherwise, including before the area code is complete, the
+ * highest-priority country wins (US for +1).
+ */
 export function getCountryByDialCode(
   countries: Country[],
   dialCode: string,
+  nationalNumber = '',
 ): Country | undefined {
+  const byAreaCode = getCountryByAreaCode(countries, dialCode, nationalNumber);
+  if (byAreaCode) return byAreaCode;
   let best: Country | undefined;
   for (const c of countries) {
     if (c.dialCode !== dialCode) continue;

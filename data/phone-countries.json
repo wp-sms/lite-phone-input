@@ -56,7 +56,8 @@
     "min": 10,
     "max": 10,
     "pri": 3,
-    "ex": "6847331234"
+    "ex": "6847331234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA=="
   },
   {
     "c": "AD",
@@ -93,7 +94,8 @@
     "min": 10,
     "max": 10,
     "pri": 2,
-    "ex": "2642351234"
+    "ex": "2642351234",
+    "ac": "AAAAAAAAAAAB"
   },
   {
     "c": "AG",
@@ -104,7 +106,8 @@
     "min": 10,
     "max": 10,
     "pri": 1,
-    "ex": "2684641234"
+    "ex": "2684641234",
+    "ac": "AAAAAAAAAAAQ"
   },
   {
     "c": "AR",
@@ -197,7 +200,8 @@
     "min": 10,
     "max": 10,
     "pri": 6,
-    "ex": "2423591234"
+    "ex": "2423591234",
+    "ac": "AAAAAAAE"
   },
   {
     "c": "BH",
@@ -231,7 +235,8 @@
     "min": 10,
     "max": 10,
     "pri": 4,
-    "ex": "2462501234"
+    "ex": "2462501234",
+    "ac": "AAAAAABA"
   },
   {
     "c": "BY",
@@ -288,7 +293,8 @@
     "min": 10,
     "max": 10,
     "pri": 5,
-    "ex": "4413701234"
+    "ex": "4413701234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAg=="
   },
   {
     "c": "BT",
@@ -366,7 +372,8 @@
     "min": 10,
     "max": 10,
     "pri": 23,
-    "ex": "2843001234"
+    "ex": "2843001234",
+    "ac": "AAAAAAAAAAAAABA="
   },
   {
     "c": "BN",
@@ -445,7 +452,8 @@
     "min": 10,
     "max": 10,
     "pri": 7,
-    "ex": "5062345678"
+    "ex": "5062345678",
+    "ac": "EAAABBAABoIAAgACAAQAAACAAASgAUAAAAgABZBgAAQAEAQAAAAEhAAAABAAAAAoCQARIEAAgoAAAAABCAAAIgAAAEAAAgAAVAAAgAAIAgAAAAAIggAAQAIAAABA"
   },
   {
     "c": "CV",
@@ -478,7 +486,8 @@
     "min": 10,
     "max": 10,
     "pri": 14,
-    "ex": "3453231234"
+    "ex": "3453231234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAg=="
   },
   {
     "c": "CF",
@@ -724,7 +733,8 @@
     "min": 10,
     "max": 10,
     "pri": 8,
-    "ex": "7672251234"
+    "ex": "7672251234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA="
   },
   {
     "c": "DO",
@@ -735,7 +745,8 @@
     "min": 10,
     "max": 10,
     "pri": 9,
-    "ex": "8092345678"
+    "ex": "8092345678",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAIAAAAg=="
   },
   {
     "c": "EC",
@@ -1012,7 +1023,8 @@
     "min": 10,
     "max": 10,
     "pri": 10,
-    "ex": "4734031234"
+    "ex": "4734031234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI="
   },
   {
     "c": "GP",
@@ -1035,7 +1047,8 @@
     "min": 10,
     "max": 10,
     "pri": 11,
-    "ex": "6713001234"
+    "ex": "6713001234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA="
   },
   {
     "c": "GT",
@@ -1268,7 +1281,8 @@
     "min": 10,
     "max": 10,
     "pri": 12,
-    "ex": "8762101234"
+    "ex": "8762101234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA=="
   },
   {
     "c": "JP",
@@ -1706,7 +1720,8 @@
     "min": 10,
     "max": 10,
     "pri": 17,
-    "ex": "6644923456"
+    "ex": "6644923456",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE="
   },
   {
     "c": "MA",
@@ -1917,7 +1932,8 @@
     "min": 10,
     "max": 10,
     "pri": 16,
-    "ex": "6702345678"
+    "ex": "6702345678",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA="
   },
   {
     "c": "NO",
@@ -2074,7 +2090,8 @@
     "min": 10,
     "max": 10,
     "pri": 18,
-    "ex": "7872345678"
+    "ex": "7872345678",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAI"
   },
   {
     "c": "QA",
@@ -2260,7 +2277,8 @@
     "min": 10,
     "max": 10,
     "pri": 19,
-    "ex": "7215205678"
+    "ex": "7215205678",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC"
   },
   {
     "c": "SK",
@@ -2414,7 +2432,8 @@
     "min": 10,
     "max": 10,
     "pri": 13,
-    "ex": "8697652917"
+    "ex": "8697652917",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAg"
   },
   {
     "c": "LC",
@@ -2425,7 +2444,8 @@
     "min": 10,
     "max": 10,
     "pri": 15,
-    "ex": "7582845678"
+    "ex": "7582845678",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQA=="
   },
   {
     "c": "MF",
@@ -2464,7 +2484,8 @@
     "min": 10,
     "max": 10,
     "pri": 22,
-    "ex": "7844301234"
+    "ex": "7844301234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE="
   },
   {
     "c": "SD",
@@ -2640,7 +2661,8 @@
     "min": 10,
     "max": 10,
     "pri": 21,
-    "ex": "8682911234"
+    "ex": "8682911234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ"
   },
   {
     "c": "TA",
@@ -2697,7 +2719,8 @@
     "min": 10,
     "max": 10,
     "pri": 20,
-    "ex": "6492311234"
+    "ex": "6492311234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC"
   },
   {
     "c": "TV",
@@ -2719,7 +2742,8 @@
     "min": 10,
     "max": 10,
     "pri": 24,
-    "ex": "3406421234"
+    "ex": "3406421234",
+    "ac": "AAAAAAAAAAAAAAAAAAAAAAAQ"
   },
   {
     "c": "UG",
@@ -2778,7 +2802,8 @@
     "min": 10,
     "max": 10,
     "pri": 0,
-    "ex": "2015550123"
+    "ex": "2015550123",
+    "ac": "7vefu4wBeVFolQoA4Hv/+14rzAMbAhAGAPb3ikMNrQGEYckRAOB7ewFMOICgnvxQBgDu15/0EGMMeyhARwLgHf/xXZYYJC3+KAYAfvU31MmpRd9DQQAAoH3/IU+3upUAvJwn"
   },
   {
     "c": "UY",

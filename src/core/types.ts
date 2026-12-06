@@ -25,6 +25,8 @@ export interface CountryData {
   dp?: number;
   /** Example national number (mobile preferred) */
   ex?: string | null;
+  /** NANP area codes only this country uses, as base64 of a bitmap: bit n (LSB first) marks code 200 + n */
+  ac?: string;
 }
 
 /** Processed country object used at runtime */
@@ -40,6 +42,8 @@ export interface Country {
   priority: number;
   displayNationalPrefix: boolean;
   exampleNumber: string | null;
+  /** Area codes that identify this country among those sharing its dial code (NANP only). */
+  areaCodes?: string[];
 }
 
 export interface ValidationResult {
