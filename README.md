@@ -24,6 +24,7 @@ The comparison below describes the original v26 migration baseline; third-party 
 - **Emoji flags** computed from ISO code at runtime (zero image cost)
 - **Format-as-you-type** with per-country masks (~240 countries)
 - **Per-country length validation** with rich error data
+- **Area-code aware `+1`** — Canadian, Caribbean and US-territory numbers show their own flag
 - **TypeScript-first** with full type definitions
 - **Framework adapters** — Vanilla JS, React, Preact
 - **Accessible interactions** — named country dialog, searchable combobox, keyboard navigation, and automated WCAG checks

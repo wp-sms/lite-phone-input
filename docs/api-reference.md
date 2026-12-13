@@ -209,7 +209,7 @@ Imported from the root `'lite-phone-input'` path. Framework-agnostic, usable on 
 | `validatePhone` | `(digits: string, country: Country) => ValidationResult` | Validate national digit count against a country's min/max lengths |
 | `getFlag` | `(code: string) => string` | Compute emoji flag from ISO 3166-1 alpha-2 code (e.g. `'US'` → `'🇺🇸'`) |
 | `getCountryByCode` | `(countries: Country[], code: string) => Country \| undefined` | Find a country by ISO code |
-| `getCountryByDialCode` | `(countries: Country[], dialCode: string) => Country \| undefined` | Find the highest-priority country for a dial code |
+| `getCountryByDialCode` | `(countries: Country[], dialCode: string, nationalNumber?: string) => Country \| undefined` | Find the country for a dial code. With `nationalNumber`, a +1 area code picks its country (`'236…'` → CA); otherwise the highest-priority country |
 | `getAllCountries` | `() => Country[]` | Get the full processed country list (~240 countries) |
 | `getNationalNumber` | `(e164: string, countryCode?: string) => string` | Extract national number from an E.164 string, stripping dial code and national prefix |
 | `extractDigits` | `(value: string) => string` | Strip all non-digit characters |
@@ -263,6 +263,7 @@ interface Country {
   priority: number;     // Priority for shared dial codes (0 = main)
   displayNationalPrefix: boolean;  // Whether to show national prefix in display (e.g. true for GB)
   exampleNumber: string | null;    // Example mobile number for placeholder generation
+  areaCodes?: string[];  // +1 area codes only this country uses (e.g. CA: ['204', '226', …])
 }
 ```
 
@@ -289,6 +290,7 @@ interface CountryData {
   pri: number;          // Priority
   dp?: number;          // Display national prefix flag (1 = true)
   ex?: string | null;   // Example mobile number
+  ac?: string;          // +1 area codes, base64 bitmap (bit n = code 200 + n)
 }
 ```
 
@@ -392,7 +394,7 @@ Each subpath provides ESM (`.js`), CJS (`.cjs`), and TypeScript definitions (`.d
 
 `inputAttributes` can be replaced through vanilla `setOptions()`. Removed attributes are removed from the input. React/Preact synchronize native event listeners, boolean properties, styles, and input attributes from props; `value` and `defaultValue` are unsupported.
 
-`Country.possibleLengths?: number[]` contains the exact possible national lengths when there are gaps between `minLength` and `maxLength`. The raw-data equivalent is `CountryData.l?: number[]`. A format mask may be `null` when the dataset has no mask; formatting then uses the fallback grouping.
+`Country.possibleLengths?: number[]` contains the exact possible national lengths when there are gaps between `minLength` and `maxLength`. The raw-data equivalent is `CountryData.l?: number[]`. `Country.areaCodes?: string[]` lists the area codes that identify a +1 (NANP) country; the raw `CountryData.ac` packs them as base64 of a bitmap where bit n (least significant first) marks code 200 + n, and `processCountryData()` unpacks it. A format mask may be `null` when the dataset has no mask; formatting then uses the fallback grouping.
 
 `ValidationResult.reason` can also be `invalid_length` (an unsupported length inside the bounds) or `invalid_country` (unknown or disallowed international number). In the latter case, `getValue()` preserves the normalized international string and the UI keeps it visible for correction. Always validate before submission.
 

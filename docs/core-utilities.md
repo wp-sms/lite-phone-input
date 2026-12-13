@@ -104,15 +104,17 @@ getCountryByCode(countries, 'XX');
 
 ### getCountryByDialCode
 
-Find the highest-priority country for a given dial code. Useful for shared dial codes (e.g., `+1` → US, `+44` → GB).
+Find the country for a dial code. When several countries share it, pass the digits after the dial code: a +1 area code that belongs to one country picks that country. Otherwise, including before three digits follow `+1`, the highest-priority country wins.
 
 ```js
 const countries = getAllCountries();
-getCountryByDialCode(countries, '1');   // US (priority 0)
-getCountryByDialCode(countries, '44');  // GB
+getCountryByDialCode(countries, '1');                 // US (priority 0)
+getCountryByDialCode(countries, '1', '2368791999');   // CA (area code 236)
+getCountryByDialCode(countries, '1', '8005550123');   // US (toll-free 800 is shared)
+getCountryByDialCode(countries, '44');                // GB
 ```
 
-**Signature:** `(countries: Country[], dialCode: string) => Country | undefined`
+**Signature:** `(countries: Country[], dialCode: string, nationalNumber?: string) => Country | undefined`
 
 ### getAllCountries
 

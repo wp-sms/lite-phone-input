@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- A `+1` number now selects the country its area code belongs to, even when another `+1` country is selected: typing or setting `+1 212…` in a field showing Canada switches it to the US and fires `onCountryChange`. Shared codes such as toll-free `800` keep the selected country.
+
+### Added
+
+- `Country.areaCodes` lists the `+1` area codes that identify a country, and `getCountryByDialCode()` takes the digits after the dial code as an optional third argument to use them (`getCountryByDialCode(countries, '1', '2368791999')` returns Canada). Raw data carries them packed as `CountryData.ac`. They are generated from the same pinned libphonenumber metadata as the rest of the data, adding about 0.5KB gzipped.
+
+### Fixed
+
+- `+1` numbers show the right flag. Canadian (`+1 236…`), Caribbean (`+1 264…` is Anguilla) and US-territory numbers used to show the US flag; the country now follows the area code once three digits follow `+1`, including national numbers typed with a separate dial code or in national mode (issue #25).
+
 ## [0.7.2] - 2026-11-26
 
 ### Upgrade notes

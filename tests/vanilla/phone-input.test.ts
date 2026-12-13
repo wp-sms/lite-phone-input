@@ -1605,4 +1605,51 @@ describe('PhoneInput', () => {
       phone.destroy();
     });
   });
+
+  describe('NANP area codes', () => {
+    const type = (value: string) => {
+      const input = container.querySelector('.lpi__input') as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    };
+    const flag = () => container.querySelector('.lpi__flag')!.textContent;
+
+    it('shows the Canadian flag once a Canadian area code is typed after +1', () => {
+      const onCountryChange = vi.fn();
+      const phone = PhoneInput.mount(container, { defaultCountry: 'US', onCountryChange });
+
+      type('+1 23');
+      expect(phone.getCountry().code).toBe('US');
+      type('+1 236');
+      expect(phone.getCountry().code).toBe('CA');
+      expect(flag()).toBe('🇨🇦');
+      type('+1 236 879 1999');
+      expect(phone.getValue()).toBe('+12368791999');
+      expect(onCountryChange).toHaveBeenCalledTimes(1);
+      phone.destroy();
+    });
+
+    it('resolves the area code of a national number with a separate dial code', () => {
+      const phone = PhoneInput.mount(container, { defaultCountry: 'US', separateDialCode: true });
+
+      type('264 235 1234');
+      expect(phone.getCountry().code).toBe('AI');
+      expect(phone.getValue()).toBe('+12642351234');
+      phone.destroy();
+    });
+
+    it('resolves initial and programmatic values, and keeps the country for toll-free numbers', () => {
+      const phone = PhoneInput.mount(container, {
+        defaultCountry: 'CA', initialValue: '+12125550123', hiddenInput: { country: 'country' },
+      });
+      expect(phone.getCountry().code).toBe('US');
+
+      phone.setValue('+15145550123');
+      expect(phone.getCountry().code).toBe('CA');
+      phone.setValue('+18005550123');
+      expect(phone.getCountry().code).toBe('CA');
+      expect((container.querySelector('input[name="country"]') as HTMLInputElement).value).toBe('CA');
+      phone.destroy();
+    });
+  });
 });

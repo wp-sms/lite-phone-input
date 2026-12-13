@@ -139,18 +139,19 @@ Geo-IP can choose the initial country only before initial values, explicit API c
 
 ## Shared Dial Codes
 
-Several countries share dial codes (e.g., `+1` is used by US, Canada, and Caribbean nations). lite-phone-input resolves conflicts using a **priority** system:
+Several countries share dial codes (e.g., `+1` is used by the US, Canada, and 23 Caribbean and Pacific countries and territories). lite-phone-input resolves them in two steps:
 
-- Each country has a `priority` field (0 = main country for that dial code)
-- `getCountryByDialCode()` returns the highest-priority match
-- For `+1`, the US has priority 0, Canada has priority 1
+- **Area codes (+1 only).** Each North American Numbering Plan area code belongs to one country, so once three digits follow `+1` the area code decides: `+1 236` is Canada, `+1 264` Anguilla, `+1 212` the US. This also applies to national numbers typed with a separate dial code or in national mode.
+- **Priority.** Each country has a `priority` field (0 = main country for that dial code). Until an area code decides, the selected country is kept if it shares the dial code; otherwise the priority-0 country is used (the US for `+1`).
 
-When a user pastes `+12025551234`:
+When a user pastes `+12368791999`:
 1. The dial code `1` is detected
-2. US (priority 0) is selected as the country
-3. `2025551234` is extracted as the national number
+2. Area code `236` belongs to Canada, so CA is selected
+3. `2368791999` is extracted as the national number
 
-> **Note:** There is no area-code-level disambiguation. A Canadian number pasted with `+1` will show as US. Users can manually select the correct country.
+Area codes shared by every +1 country (toll-free `800`/`833`/`844`/`855`/`866`/`877`/`888`, personal `5XX`, premium `900`) never pick a country: the current +1 country stays selected, otherwise the US. So does an area code the bundled data does not know yet, such as one assigned after its libphonenumber revision.
+
+The area codes are derived from the same pinned libphonenumber metadata as the rest of the country data (see `npm run generate-data`), so updating that revision refreshes them. Area codes are only used for `+1`; other shared dial codes such as `+44` and `+7` still use priority alone.
 
 ## National Prefix Stripping
 
