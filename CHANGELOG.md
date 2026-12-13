@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-13
+
 ### Upgrade notes
 
 - A `+1` number now selects the country its area code belongs to, even when another `+1` country is selected: typing or setting `+1 212…` in a field showing Canada switches it to the US and fires `onCountryChange`. Shared codes such as toll-free `800` keep the selected country.
@@ -155,6 +157,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TypeScript-first** — written in TypeScript with full type definitions
 - **Zero runtime dependencies**
 
+[0.7.3]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/wp-sms/lite-phone-input/compare/v0.6.0...v0.7.0
