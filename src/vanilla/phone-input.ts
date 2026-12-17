@@ -1,11 +1,32 @@
 import type { Country, PhoneInputOptions, ValidationResult } from '../core/types';
-import { getAllCountries, getCountryByCode, getFlag } from '../core/countries';
-import { formatPhone, getCursorPosition, extractDigits, normalizeNumerals, isNonAsciiDigit } from '../core/format';
+import { getAllCountries, getCountryByCode, getFlag, stripCountryNationalPrefix } from '../core/countries';
+import { cleanPhoneInput, formatPhone, getCursorPosition, extractDigits, normalizeNumerals, isNonAsciiDigit } from '../core/format';
 import { validatePhone } from '../core/validate';
 import { Dropdown } from './dropdown';
 import { parsePhoneValue } from '../core/parse';
 
 const isClient = typeof window !== 'undefined';
+
+function renderFlagContent(
+  el: HTMLElement,
+  countryCode: string,
+  renderFlag?: (code: string) => string | Node,
+): void {
+  if (renderFlag) {
+    const rendered = renderFlag(countryCode);
+    if (typeof rendered === 'string') {
+      el.innerHTML = rendered;
+    } else {
+      el.replaceChildren(rendered);
+    }
+  } else {
+    el.textContent = getFlag(countryCode);
+  }
+}
+
+function splitClasses(cls?: string): string[] {
+  return cls ? cls.trim().split(/\s+/).filter(Boolean) : [];
+}
 
 export class PhoneInput {
   private el: HTMLElement;
@@ -19,6 +40,7 @@ export class PhoneInput {
   private unsupportedInternational: string | null = null;
   private initialCountryCode: string;
   private initialValue: string;
+  private displayNames: Intl.DisplayNames | null = null;
 
   private get isNationalInput(): boolean {
     return !!this.opts.separateDialCode || !!this.opts.nationalMode;
@@ -30,23 +52,24 @@ export class PhoneInput {
   // DOM references
   private containerEl!: HTMLDivElement;
   private triggerEl!: HTMLButtonElement | HTMLSpanElement;
-  private flagEl!: HTMLSpanElement;
+  private flagEl: HTMLSpanElement | null = null;
   private dialCodeEl: HTMLSpanElement | null = null;
   private arrowEl: HTMLSpanElement | null = null;
   private inputEl!: HTMLInputElement;
   private hiddenPhoneEl: HTMLInputElement | null = null;
   private hiddenCountryEl: HTMLInputElement | null = null;
 
-  private constructor(el: HTMLElement, options: PhoneInputOptions) {
+  private constructor(el: HTMLElement, options: PhoneInputOptions = {}) {
     this.el = el;
     this.opts = { ...options };
     this.ac = new AbortController();
+    this.initDisplayNames(this.opts.locale);
 
     // Filter countries
     this.countries = this.filterCountries(getAllCountries());
 
     // Resolve default country
-    this.selectedCountry = this.resolveCountry(this.opts.defaultCountry) ?? this.countries[0];
+    this.selectedCountry = (this.opts.defaultCountry ? this.resolveCountry(this.opts.defaultCountry) : undefined) ?? this.countries[0];
     this.initialCountryCode = this.selectedCountry.code;
     this.initialValue = this.opts.initialValue ?? '';
     this.userHasInteracted = !!this.initialValue;
@@ -65,7 +88,7 @@ export class PhoneInput {
     }
   }
 
-  static mount(el: HTMLElement, options: PhoneInputOptions): PhoneInput {
+  static mount(el: HTMLElement, options: PhoneInputOptions = {}): PhoneInput {
     return new PhoneInput(el, options);
   }
 
@@ -81,12 +104,8 @@ export class PhoneInput {
     return this.nationalDigits;
   }
 
-  getCountry(): { code: string; dialCode: string; name: string } {
-    return {
-      code: this.selectedCountry.code,
-      dialCode: this.selectedCountry.dialCode,
-      name: this.selectedCountry.name,
-    };
+  getCountry(): Country {
+    return { ...this.selectedCountry };
   }
 
   setValue(e164: string): void {
@@ -143,8 +162,22 @@ export class PhoneInput {
       // Reparse the original canonical value, never reinterpret it with the new dial code.
       this.setValueInternal(previousValue, true, previousValue, previousValid);
     }
-    if (this.dropdown && (filtersChanged || 'preferredCountries' in opts || 'locale' in opts || 'renderFlag' in opts)) {
-      this.dropdown.updateOptions({ countries, preferredCountries: next.preferredCountries ?? [], locale: next.locale, renderFlag: next.renderFlag });
+    if (this.dropdown && (filtersChanged || 'preferredCountries' in opts || 'locale' in opts || 'renderFlag' in opts || 'showFlags' in opts || 'labels' in opts)) {
+      this.dropdown.updateOptions({
+        countries,
+        preferredCountries: next.preferredCountries ?? [],
+        locale: next.locale,
+        renderFlag: next.renderFlag,
+        showFlags: next.showFlags,
+        labels: next.labels,
+      });
+    }
+    if ('locale' in opts) {
+      this.initDisplayNames(next.locale);
+    }
+    if ('containerClass' in opts && opts.containerClass !== prev.containerClass) {
+      for (const cls of splitClasses(prev.containerClass)) this.containerEl.classList.remove(cls);
+      for (const cls of splitClasses(next.containerClass)) this.containerEl.classList.add(cls);
     }
     if ('inputAttributes' in opts) {
       for (const key of Object.keys(prev.inputAttributes ?? {})) {
@@ -174,7 +207,7 @@ export class PhoneInput {
       this.updateDisplayMode();
     }
 
-    if ('renderFlag' in opts) {
+    if ('renderFlag' in opts || 'locale' in opts || 'labels' in opts) {
       this.updateFlag();
     }
 
@@ -186,7 +219,7 @@ export class PhoneInput {
       this.reformatInput();
     }
 
-    if ('allowDropdown' in opts) {
+    if ('allowDropdown' in opts || 'showFlags' in opts) {
       this.rebuildTrigger();
     }
   }
@@ -197,7 +230,7 @@ export class PhoneInput {
       this.dropdown.destroy();
       this.dropdown = null;
     }
-    this.el.innerHTML = '';
+    this.containerEl?.remove();
   }
 
   private invokeGeoIpLookup(): void {
@@ -278,6 +311,7 @@ export class PhoneInput {
 
   private buildTrigger(): void {
     const allowDropdown = this.opts.allowDropdown !== false;
+    const showFlags = this.opts.showFlags !== false;
 
     if (allowDropdown) {
       const btn = document.createElement('button');
@@ -285,7 +319,7 @@ export class PhoneInput {
       btn.type = 'button';
       btn.setAttribute('aria-expanded', 'false');
       btn.setAttribute('aria-haspopup', 'dialog');
-      btn.setAttribute('aria-label', 'Select country');
+      btn.setAttribute('aria-label', this.opts.labels?.selectCountry ?? 'Select country');
       if (this.opts.disabled) btn.disabled = true;
       this.triggerEl = btn;
     } else {
@@ -294,10 +328,15 @@ export class PhoneInput {
       this.triggerEl = span;
     }
 
-    this.flagEl = document.createElement('span');
-    this.flagEl.className = 'lpi__flag';
+    if (showFlags) {
+      this.flagEl = document.createElement('span');
+      this.flagEl.className = 'lpi__flag';
+      this.flagEl.setAttribute('aria-hidden', 'true');
+      this.triggerEl.appendChild(this.flagEl);
+    } else {
+      this.flagEl = null;
+    }
     this.updateFlag();
-    this.triggerEl.appendChild(this.flagEl);
 
     if (this.opts.separateDialCode) {
       this.dialCodeEl = document.createElement('span');
@@ -309,11 +348,18 @@ export class PhoneInput {
     if (allowDropdown) {
       this.arrowEl = document.createElement('span');
       this.arrowEl.className = 'lpi__arrow';
+      this.arrowEl.setAttribute('aria-hidden', 'true');
       this.arrowEl.textContent = '▼';
       this.triggerEl.appendChild(this.arrowEl);
 
-      // Attach click listener directly to the trigger
+      // Attach click and keyboard listeners directly to the trigger
       this.triggerEl.addEventListener('click', () => this.handleTriggerClick(), { signal: this.ac.signal });
+      this.triggerEl.addEventListener('keydown', (e) => {
+        if ((e as KeyboardEvent).key === 'ArrowDown' || (e as KeyboardEvent).key === 'ArrowUp') {
+          e.preventDefault();
+          this.openDropdown();
+        }
+      }, { signal: this.ac.signal });
     }
 
     this.containerEl.appendChild(this.triggerEl);
@@ -321,6 +367,7 @@ export class PhoneInput {
 
   private rebuildTrigger(): void {
     this.triggerEl.remove();
+    this.flagEl = null;
     this.dialCodeEl = null;
     this.arrowEl = null;
 
@@ -336,6 +383,12 @@ export class PhoneInput {
     this.inputEl.addEventListener('input', (e) => this.handleInput(e as InputEvent), { signal });
     this.inputEl.addEventListener('keydown', (e) => this.handleKeyDown(e), { signal });
     this.inputEl.addEventListener('paste', (e) => this.handlePaste(e), { signal });
+    this.inputEl.addEventListener('compositionend', () => {
+      if (this.opts.disabled || this.inputEl.readOnly) return;
+      this.valueRevision++;
+      this.userHasInteracted = true;
+      this.applyInputValue(this.inputEl.value, this.inputEl.selectionStart ?? this.inputEl.value.length, true);
+    }, { signal });
     // Delegate reset so later form attributes/DOM moves are respected, including
     // non-composed reset events inside a ShadowRoot.
     const onReset = (event: Event) => {
@@ -379,12 +432,17 @@ export class PhoneInput {
     }
     this.displayInternational = parsed.international && !this.isNationalInput;
     this.reformatInput();
-    if (!this.nationalDigits && this.shouldPrependPrefix && extractDigits(raw)) {
-      this.inputEl.value = this.selectedCountry.nationalPrefix!;
+    const rawDigits = extractDigits(raw);
+    const isPartialNationalPrefix = !this.nationalDigits && this.shouldPrependPrefix && !!rawDigits;
+    if (isPartialNationalPrefix) {
+      const np = this.selectedCountry.nationalPrefix!;
+      this.inputEl.value = np.startsWith(rawDigits) ? rawDigits : np;
     }
-    const position = this.isNationalInput && this.unsupportedInternational === null
-      ? (parsed.international ? this.inputEl.value.length : this.getNationalCursor(raw, cursor, this.formatNationalValue()))
-      : getCursorPosition(raw, cursor, this.inputEl.value);
+    const position = isPartialNationalPrefix
+      ? this.inputEl.value.length
+      : this.isNationalInput && this.unsupportedInternational === null
+        ? (parsed.international ? this.inputEl.value.length : this.getNationalCursor(raw, cursor, this.formatNationalValue()))
+        : getCursorPosition(raw, cursor, this.inputEl.value);
     this.inputEl.setSelectionRange(position, position);
     this.syncHiddenInputs();
     this.fireCallbacks();
@@ -395,10 +453,47 @@ export class PhoneInput {
     if (parsed.country && parsed.country.code !== this.selectedCountry.code) {
       this.selectCountry(parsed.country, false);
     }
-    this.nationalDigits = parsed.country ? this.stripNationalPrefix(parsed.digits) : parsed.digits;
+    if (!parsed.country) {
+      this.nationalDigits = parsed.digits;
+      return;
+    }
+    // In nationalMode with a multi-char prefix (e.g. Hungary '06'), typing the
+    // first prefix digit ('0') is a partial prefix, not a national digit.
+    const prefix = parsed.country.nationalPrefix;
+    if (this.shouldPrependPrefix && !parsed.international && prefix && parsed.digits.length < prefix.length && prefix.startsWith(parsed.digits)) {
+      this.nationalDigits = '';
+      return;
+    }
+    this.nationalDigits = stripCountryNationalPrefix(
+      parsed.digits,
+      parsed.country,
+      this.shouldPrependPrefix && !parsed.international,
+    );
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
+    if (this.opts.disabled || this.inputEl.readOnly) return;
+
+    // Skip over formatting separators on forward Delete so cursor never gets stuck.
+    if (e.key === 'Delete' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const start = this.inputEl.selectionStart ?? 0;
+      const end = this.inputEl.selectionEnd ?? start;
+      const val = this.inputEl.value;
+      if (start === end && start < val.length && !/\d/.test(val[start]) && !isNonAsciiDigit(val[start]) && val[start] !== '+') {
+        let next = start + 1;
+        while (next < val.length && !/\d/.test(val[next]) && !isNonAsciiDigit(val[next]) && val[next] !== '+') {
+          next++;
+        }
+        if (next < val.length) {
+          e.preventDefault();
+          this.valueRevision++;
+          this.userHasInteracted = true;
+          this.applyInputValue(val.slice(0, next) + val.slice(next + 1), start, true);
+          return;
+        }
+      }
+    }
+
     if (this.opts.strict === false) return;
 
     // Allow control keys
@@ -430,7 +525,7 @@ export class PhoneInput {
     if (!text) return;
     this.valueRevision++;
     this.userHasInteracted = true;
-    const cleaned = normalizeNumerals(text).trim();
+    const cleaned = cleanPhoneInput(text);
     const international = cleaned.startsWith('+') || cleaned.startsWith('00');
     const start = this.inputEl.selectionStart ?? 0;
     const end = this.inputEl.selectionEnd ?? start;
@@ -460,7 +555,9 @@ export class PhoneInput {
       preferredCountries: this.opts.preferredCountries ?? [],
       selectedCode: this.selectedCountry.code,
       locale: this.opts.locale,
+      showFlags: this.opts.showFlags,
       renderFlag: this.opts.renderFlag,
+      labels: this.opts.labels,
       onSelect: (country) => {
         this.selectCountry(country, true);
         this.closeDropdown();
@@ -476,7 +573,7 @@ export class PhoneInput {
         ? this.containerEl : this.opts.dropdownContainer ?? document.body,
     });
 
-    this.dropdown.open(this.triggerEl);
+    this.dropdown.open(this.triggerEl, this.containerEl);
     this.containerEl.classList.add('lpi--open');
     if (this.triggerEl instanceof HTMLButtonElement) {
       this.triggerEl.setAttribute('aria-expanded', 'true');
@@ -520,20 +617,26 @@ export class PhoneInput {
     }
   }
 
-  private stripNationalPrefix(digits: string): string {
-    const prefix = this.selectedCountry.nationalPrefix;
-    if (prefix && digits.startsWith(prefix)) {
-      const remaining = digits.slice(prefix.length);
-      // Always strip when prefix will be re-added by the display layer
-      if (this.shouldPrependPrefix) {
-        return remaining;
-      }
-      // Only strip if remaining digits are sufficient (avoid stripping "1" from "1")
-      if (remaining.length > 0) {
-        return remaining;
+  private initDisplayNames(locale?: string): void {
+    this.displayNames = null;
+    if (locale && typeof Intl?.DisplayNames === 'function') {
+      try {
+        this.displayNames = new Intl.DisplayNames([locale], { type: 'region' });
+      } catch {
+        // fallback to English names
       }
     }
-    return digits;
+  }
+
+  private getCountryDisplayName(country: Country): string {
+    if (this.displayNames) {
+      try {
+        return this.displayNames.of(country.code) ?? country.name;
+      } catch {
+        return country.name;
+      }
+    }
+    return country.name;
   }
 
   // --- Display ---
@@ -574,13 +677,12 @@ export class PhoneInput {
   }
 
   private updateFlag(): void {
-    if (!this.flagEl) return;
-    if (this.opts.renderFlag) {
-      this.flagEl.innerHTML = this.opts.renderFlag(this.selectedCountry.code);
-    } else {
-      this.flagEl.textContent = getFlag(this.selectedCountry.code);
+    if (this.flagEl) {
+      renderFlagContent(this.flagEl, this.selectedCountry.code, this.opts.renderFlag);
     }
-    this.triggerEl?.setAttribute('aria-label', `Select country: ${this.selectedCountry.name} (+${this.selectedCountry.dialCode})`);
+    const selectLabel = this.opts.labels?.selectCountry ?? 'Select country';
+    const name = this.getCountryDisplayName(this.selectedCountry);
+    this.triggerEl?.setAttribute('aria-label', `${selectLabel}: ${name} (+${this.selectedCountry.dialCode})`);
   }
 
   private updateDialCodeDisplay(): void {

@@ -4,7 +4,7 @@
 [![bundle size](https://img.shields.io/bundlephobia/minzip/lite-phone-input)](https://bundlephobia.com/package/lite-phone-input)
 [![license](https://img.shields.io/npm/l/lite-phone-input.svg)](./LICENSE)
 
-Lightweight phone input with format-as-you-type, validation, and emoji flags. **~13KB gzipped JavaScript plus ~1KB CSS** — zero runtime dependencies.
+Lightweight phone input with format-as-you-type, validation, and emoji flags. **~14KB gzipped JavaScript plus ~1.5KB CSS** — zero runtime dependencies.
 
 ## Why lite-phone-input?
 
@@ -12,7 +12,7 @@ The comparison below describes the original v26 migration baseline; third-party 
 
 | | lite-phone-input | intl-tel-input |
 |---|---|---|
-| **JS bundle** | ~13KB (includes formatting + validation) | ~15KB + ~260KB utils |
+| **JS bundle** | ~14KB (includes formatting + validation) | ~15KB + ~260KB utils |
 | **Flag assets** | Emoji (0KB) | Webp sprites (30–66KB) |
 | **Dependencies** | 0 | Flag sprites + optional utils |
 | **Formatting** | Built-in | Requires utils bundle |
@@ -20,14 +20,14 @@ The comparison below describes the original v26 migration baseline; third-party 
 
 ## Features
 
-- **~13KB gzipped** (JS + country data) — includes formatting AND validation
-- **Emoji flags** computed from ISO code at runtime (zero image cost)
-- **Format-as-you-type** with per-country masks (~240 countries)
+- **~14KB gzipped** (JS + country data) — includes formatting AND validation
+- **Emoji flags** computed from ISO code at runtime (zero image cost; optional `showFlags: false` or custom `renderFlag` SVG/Node for Windows flag graphics)
+- **Format-as-you-type** with per-country masks (~245 countries)
 - **Per-country length validation** with rich error data
 - **Area-code aware `+1`** — Canadian, Caribbean and US-territory numbers show their own flag
 - **TypeScript-first** with full type definitions
-- **Framework adapters** — Vanilla JS, React, Preact
-- **Accessible interactions** — named country dialog, searchable combobox, keyboard navigation, and automated WCAG checks
+- **Framework adapters** — Vanilla JS, React, Preact (code-split to avoid duplicating country data)
+- **Accessible interactions** — named country dialog, searchable combobox, keyboard navigation, customizable `labels` i18n, and automated WCAG checks
 - **SSR-safe** — no browser API calls at module level
 
 Validation checks plausible number lengths, including country-specific gaps. It does not verify assigned prefixes, number type, ownership, or reachability. Use server-side validation or verification when those guarantees are needed.

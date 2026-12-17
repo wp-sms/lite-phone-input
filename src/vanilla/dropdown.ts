@@ -1,4 +1,4 @@
-import type { Country } from '../core/types';
+import type { Country, PhoneInputLabels } from '../core/types';
 import { getFlag } from '../core/countries';
 import { normalizeNumerals } from '../core/format';
 
@@ -7,7 +7,9 @@ export interface DropdownOptions {
   preferredCountries: string[];
   selectedCode: string;
   locale?: string;
-  renderFlag?: (countryCode: string) => string;
+  showFlags?: boolean;
+  renderFlag?: (countryCode: string) => string | Node;
+  labels?: PhoneInputLabels;
   onSelect: (country: Country) => void;
   onClose: (restoreFocus?: boolean) => void;
   container: HTMLElement;
@@ -19,14 +21,34 @@ const DROPDOWN_GAP = 2;
 /** Keep the search box plus a few rows usable even when little room is left. */
 const DROPDOWN_MIN_HEIGHT = 150;
 
+/** Common alternative/former names and abbreviations for country search. */
+const SEARCH_ALIASES: Record<string, string[]> = {
+  TR: ['turkey'],
+  US: ['usa', 'america'],
+  GB: ['uk', 'britain', 'england'],
+  AE: ['uae'],
+  NL: ['holland'],
+  CI: ['ivory coast'],
+  CZ: ['czech republic'],
+  KR: ['korea'],
+  MM: ['burma'],
+  SZ: ['swaziland'],
+  MK: ['macedonia'],
+  CV: ['cape verde'],
+};
+
 /**
- * Normalize text for search: ASCII digits, Arabic ي/ى/ك folded to Persian ی/ک
- * (common on Arabic keyboard layouts), trimmed and lowercased.
+ * Normalize text for search: ASCII digits, NFD diacritic folding (e.g. Türkiye → turkiye),
+ * Arabic/Persian character folding (ي/ى → ی, ك → ک, آ/أ/إ → ا, ة → ه), trimmed and lowercased.
  */
 function normalizeSearch(s: string): string {
   return normalizeNumerals(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u064A\u0649]/g, '\u06CC')
     .replace(/\u0643/g, '\u06A9')
+    .replace(/[\u0622\u0623\u0625]/g, '\u0627')
+    .replace(/\u0629/g, '\u0647')
     .trim()
     .toLowerCase();
 }
@@ -40,7 +62,9 @@ export class Dropdown {
   private id: number;
   private el: HTMLDivElement | null = null;
   private searchInput: HTMLInputElement | null = null;
+  private closeBtn: HTMLButtonElement | null = null;
   private listEl: HTMLUListElement | null = null;
+  private emptyEl: HTMLDivElement | null = null;
   private liveRegion: HTMLDivElement | null = null;
   private highlightIndex = -1;
   private filteredItems: Country[] = [];
@@ -66,28 +90,24 @@ export class Dropdown {
     }
   }
 
-  open(anchorEl: HTMLElement): void {
+  open(anchorEl: HTMLElement, containerEl?: HTMLElement): void {
     if (this.el) return;
 
     this.ac = new AbortController();
     const signal = this.ac.signal;
+    const labels = this.options.labels;
 
     // Build dropdown DOM
     this.el = document.createElement('div');
     this.el.className = 'lpi__dropdown';
     this.el.id = this.dialogId;
     this.el.setAttribute('role', 'dialog');
-    this.el.setAttribute('aria-label', 'Select country');
+    this.el.setAttribute('aria-label', labels?.selectCountry ?? 'Select country');
 
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'lpi__close';
-    close.setAttribute('aria-label', 'Close country selector');
-    close.textContent = 'Close';
-    close.addEventListener('click', () => this.options.onClose(true), { signal });
-    this.el.appendChild(close);
+    // Header: search input + inline close button
+    const header = document.createElement('div');
+    header.className = 'lpi__header';
 
-    // Search input
     this.searchInput = document.createElement('input');
     this.searchInput.className = 'lpi__search';
     this.searchInput.type = 'text';
@@ -95,9 +115,19 @@ export class Dropdown {
     this.searchInput.setAttribute('aria-expanded', 'true');
     this.searchInput.setAttribute('aria-controls', `lpi-list-${this.id}`);
     this.searchInput.setAttribute('aria-autocomplete', 'list');
-    this.searchInput.placeholder = 'Search...';
-    this.searchInput.setAttribute('aria-label', 'Search countries');
-    this.el.appendChild(this.searchInput);
+    this.searchInput.placeholder = labels?.searchPlaceholder ?? 'Search...';
+    this.searchInput.setAttribute('aria-label', labels?.searchLabel ?? 'Search countries');
+    header.appendChild(this.searchInput);
+
+    this.closeBtn = document.createElement('button');
+    this.closeBtn.type = 'button';
+    this.closeBtn.className = 'lpi__close';
+    this.closeBtn.setAttribute('aria-label', labels?.close ?? 'Close country selector');
+    this.closeBtn.textContent = '×';
+    this.closeBtn.addEventListener('click', () => this.options.onClose(true), { signal });
+    header.appendChild(this.closeBtn);
+
+    this.el.appendChild(header);
 
     // Live region
     this.liveRegion = document.createElement('div');
@@ -109,9 +139,16 @@ export class Dropdown {
     this.listEl = document.createElement('ul');
     this.listEl.className = 'lpi__list';
     this.listEl.setAttribute('role', 'listbox');
-    this.listEl.setAttribute('aria-label', 'Countries');
+    this.listEl.setAttribute('aria-label', labels?.countriesListLabel ?? 'Countries');
     this.listEl.id = `lpi-list-${this.id}`;
     this.el.appendChild(this.listEl);
+
+    // Empty state (sibling of listbox to keep ARIA listbox children valid)
+    this.emptyEl = document.createElement('div');
+    this.emptyEl.className = 'lpi__empty';
+    this.emptyEl.hidden = true;
+    this.emptyEl.textContent = labels?.noResults ?? 'No countries found';
+    this.el.appendChild(this.emptyEl);
 
     // Build initial list
     this.filteredItems = this.getOrderedCountries();
@@ -127,7 +164,7 @@ export class Dropdown {
     if (isFullscreen) {
       this.el.classList.add('lpi__dropdown--fullscreen');
     } else {
-      this.position(anchorEl);
+      this.position(anchorEl, containerEl);
     }
 
     // Focus search without scrolling ancestors: their scroll listeners would close the list.
@@ -167,12 +204,14 @@ export class Dropdown {
       root.addEventListener('mousedown', outside, { signal });
       root.addEventListener('touchstart', outside, { signal, passive: true });
     }
-    window.addEventListener('resize', () => this.options.onClose(false), { signal });
-    // A portal list is placed at fixed coordinates, so any scroll would detach it from
-    // the field. An inline list scrolls along with the field: keep it open, otherwise a
-    // scrolling container (a modal body, or the browser revealing the search caret)
-    // closes it.
-    if (this.isPortal(anchorEl)) {
+    // Only close desktop portal lists on width resize/scroll: fixed coordinates would detach
+    // from the field. Mobile fullscreen, height-only resizes (virtual keyboard / address bar),
+    // and inline lists (which move with the field) must stay open.
+    if (!isFullscreen && this.isPortal(anchorEl)) {
+      const initialWidth = window.innerWidth;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth !== initialWidth) this.options.onClose(false);
+      }, { signal });
       window.addEventListener('scroll', () => this.options.onClose(false), { signal, passive: true });
       this.setupScrollListeners(anchorEl, signal);
     }
@@ -189,7 +228,9 @@ export class Dropdown {
     this.el.remove();
     this.el = null;
     this.searchInput = null;
+    this.closeBtn = null;
     this.listEl = null;
+    this.emptyEl = null;
     this.liveRegion = null;
     this.highlightIndex = -1;
     this.filteredItems = [];
@@ -224,7 +265,7 @@ export class Dropdown {
     this.updateOptions({ countries, preferredCountries });
   }
 
-  updateOptions(options: Partial<Pick<DropdownOptions, 'countries' | 'preferredCountries' | 'locale' | 'renderFlag'>>): void {
+  updateOptions(options: Partial<Pick<DropdownOptions, 'countries' | 'preferredCountries' | 'locale' | 'renderFlag' | 'showFlags' | 'labels'>>): void {
     Object.assign(this.options, options);
     this.orderedCountries = null;
     this.displayNames = null;
@@ -234,6 +275,21 @@ export class Dropdown {
     if (this.searchTimeout) clearTimeout(this.searchTimeout);
     this.searchTimeout = null;
     if (this.el) {
+      const labels = this.options.labels;
+      this.el.setAttribute('aria-label', labels?.selectCountry ?? 'Select country');
+      if (this.searchInput) {
+        this.searchInput.placeholder = labels?.searchPlaceholder ?? 'Search...';
+        this.searchInput.setAttribute('aria-label', labels?.searchLabel ?? 'Search countries');
+      }
+      if (this.closeBtn) {
+        this.closeBtn.setAttribute('aria-label', labels?.close ?? 'Close country selector');
+      }
+      if (this.listEl) {
+        this.listEl.setAttribute('aria-label', labels?.countriesListLabel ?? 'Countries');
+      }
+      if (this.emptyEl) {
+        this.emptyEl.textContent = labels?.noResults ?? 'No countries found';
+      }
       this.filteredItems = this.search(this.searchInput?.value ?? '');
       this.highlightIndex = -1;
       this.buildList();
@@ -251,13 +307,10 @@ export class Dropdown {
   private getOrderedCountries(): Country[] {
     if (this.orderedCountries) return this.orderedCountries;
 
-    const { countries, preferredCountries } = this.options;
-    if (!preferredCountries.length) {
-      this.orderedCountries = countries;
-      return countries;
-    }
+    const { countries, preferredCountries, locale } = this.options;
+    const prefCodes = preferredCountries.map(c => c.toUpperCase());
+    const prefSet = new Set(prefCodes);
 
-    const prefSet = new Set(preferredCountries.map(c => c.toUpperCase()));
     const preferred: Country[] = [];
     const rest: Country[] = [];
 
@@ -269,12 +322,15 @@ export class Dropdown {
       }
     }
 
-    preferred.sort((a, b) => {
-      const codes = preferredCountries.map(code => code.toUpperCase());
-      return codes.indexOf(a.code) - codes.indexOf(b.code);
-    });
+    if (preferred.length > 1) {
+      preferred.sort((a, b) => prefCodes.indexOf(a.code) - prefCodes.indexOf(b.code));
+    }
 
-    this.orderedCountries = [...preferred, ...rest];
+    if (locale && this.displayNames) {
+      rest.sort((a, b) => this.getCountryName(a).localeCompare(this.getCountryName(b), locale));
+    }
+
+    this.orderedCountries = preferred.length ? [...preferred, ...rest] : rest;
     return this.orderedCountries;
   }
 
@@ -284,6 +340,7 @@ export class Dropdown {
     this.searchInput?.removeAttribute('aria-activedescendant');
 
     const { preferredCountries, selectedCode } = this.options;
+    const showFlags = this.options.showFlags !== false;
     const prefSet = preferredCountries.length > 0
       ? new Set(preferredCountries.map(c => c.toUpperCase()))
       : null;
@@ -298,7 +355,7 @@ export class Dropdown {
           const sep = document.createElement('li');
           sep.className = 'lpi__separator';
           sep.setAttribute('role', 'separator');
-          sep.innerHTML = '<hr>';
+          sep.appendChild(document.createElement('hr'));
           this.listEl.appendChild(sep);
         }
         addedSeparator = true;
@@ -312,12 +369,21 @@ export class Dropdown {
       li.dataset.code = country.code;
       li.id = `lpi-opt-${this.id}-${country.code}`;
 
-      const flag = document.createElement('span');
-      flag.className = 'lpi__flag';
-      if (this.options.renderFlag) {
-        flag.innerHTML = this.options.renderFlag(country.code);
-      } else {
-        flag.textContent = getFlag(country.code);
+      if (showFlags) {
+        const flag = document.createElement('span');
+        flag.className = 'lpi__flag';
+        flag.setAttribute('aria-hidden', 'true');
+        if (this.options.renderFlag) {
+          const rendered = this.options.renderFlag(country.code);
+          if (typeof rendered === 'string') {
+            flag.innerHTML = rendered;
+          } else {
+            flag.replaceChildren(rendered);
+          }
+        } else {
+          flag.textContent = getFlag(country.code);
+        }
+        li.appendChild(flag);
       }
 
       const name = document.createElement('span');
@@ -328,10 +394,13 @@ export class Dropdown {
       dial.className = 'lpi__option-dial';
       dial.textContent = `+${country.dialCode}`;
 
-      li.appendChild(flag);
       li.appendChild(name);
       li.appendChild(dial);
       this.listEl.appendChild(li);
+    }
+
+    if (this.emptyEl) {
+      this.emptyEl.hidden = this.filteredItems.length > 0;
     }
 
     this.updateLiveRegion();
@@ -349,8 +418,9 @@ export class Dropdown {
   }
 
   /**
-   * 3-bucket search: exact code/dial → starts-with → contains.
-   * Matches the localized and English names; accepts `+` dial codes and non-ASCII digits.
+   * 3-bucket search: exact code/dial/alias → starts-with → contains.
+   * Matches localized names, English names, diacritic-folded names, common aliases,
+   * `+` dial codes, and non-ASCII digits.
    */
   search(query: string): Country[] {
     const q = normalizeSearch(query);
@@ -367,17 +437,22 @@ export class Dropdown {
 
     for (const c of ordered) {
       const local = normalizeSearch(this.getCountryName(c));
-      const english = c.name.toLowerCase();
+      const english = normalizeSearch(c.name);
+      const aliases = SEARCH_ALIASES[c.code];
 
-      if (c.code === qUpper || c.dialCode === qDial) {
+      if (c.code === qUpper || c.dialCode === qDial || aliases?.includes(q)) {
         exact.push(c);
       } else if (
         local.startsWith(q) ||
         english.startsWith(q) ||
-        (qIsDial && c.dialCode.startsWith(qDial))
+        (qIsDial && c.dialCode.startsWith(qDial)) ||
+        aliases?.some(a => a.startsWith(q))
       ) {
         startsWith.push(c);
-      } else if (local.includes(q) || english.includes(q)) {
+      } else if (
+        local.includes(q) ||
+        english.includes(q)
+      ) {
         contains.push(c);
       }
     }
@@ -435,9 +510,9 @@ export class Dropdown {
 
       case 'Tab': {
         const onSearch = e.target === this.searchInput;
-        // Keep the close button keyboard-accessible. At either end, restore the
-        // trigger before the browser performs its normal forward/backward Tab.
-        if ((onSearch && !e.shiftKey) || (!onSearch && e.shiftKey)) this.options.onClose(true);
+        // Keep the close button keyboard-accessible (DOM order: search → close).
+        // At either end, restore the trigger before the browser performs its normal Tab.
+        if ((onSearch && e.shiftKey) || (!onSearch && !e.shiftKey)) this.options.onClose(true);
         break;
       }
     }
@@ -467,33 +542,55 @@ export class Dropdown {
     return this.options.container !== anchorEl.parentElement;
   }
 
-  private position(anchorEl: HTMLElement): void {
+  private position(anchorEl: HTMLElement, containerEl?: HTMLElement): void {
     if (!this.el) return;
 
-    const rect = anchorEl.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
+    const boxEl = containerEl ?? anchorEl;
+    const rect = boxEl.getBoundingClientRect();
 
     // Use calculated positioning when the dropdown is outside .lpi (portal mode).
     // CSS-only positioning (top: 100%) only works when the dropdown is a child of .lpi
     // which has position: relative.
     if (this.isPortal(anchorEl)) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
       this.el.style.position = 'fixed';
-      // Neutralize CSS defaults that conflict with fixed positioning
-      this.el.style.bottom = 'auto';
       this.el.style.margin = '0';
 
-      if (spaceBelow >= 300 || spaceBelow >= spaceAbove) {
-        this.el.style.top = `${rect.bottom}px`;
-        this.el.style.left = `${rect.left}px`;
-        this.el.classList.remove('lpi__dropdown--above');
-      } else {
-        const dropdownHeight = Math.min(300, spaceAbove);
-        this.el.style.top = `${rect.top - dropdownHeight}px`;
-        this.el.style.left = `${rect.left}px`;
-        this.el.classList.add('lpi__dropdown--above');
+      const desiredWidth = vw > 0
+        ? Math.min(Math.max(rect.width, 280), Math.max(0, vw - 8))
+        : Math.max(rect.width, 280);
+      this.el.style.width = `${desiredWidth}px`;
+
+      // Align start edge (right in RTL, left in LTR) and clamp inside the viewport
+      const isRtl = getComputedStyle(boxEl).direction === 'rtl';
+      let left = isRtl ? rect.right - desiredWidth : rect.left;
+      if (vw > 0) {
+        left = Math.max(4, Math.min(left, vw - desiredWidth - 4));
       }
-      this.el.style.width = `${Math.max(rect.width, 280)}px`;
+      this.el.style.left = `${left}px`;
+
+      const spaceBelow = vh - rect.bottom - DROPDOWN_GAP;
+      const spaceAbove = rect.top - DROPDOWN_GAP;
+      const renderedHeight = this.el.offsetHeight || 300;
+      const openBelow = spaceBelow >= renderedHeight || spaceBelow >= spaceAbove;
+
+      if (openBelow) {
+        this.el.style.bottom = 'auto';
+        this.el.style.top = `${rect.bottom + DROPDOWN_GAP}px`;
+        this.el.classList.remove('lpi__dropdown--above');
+        if (vh > 0 && spaceBelow < renderedHeight) {
+          this.el.style.maxHeight = `${Math.max(Math.floor(spaceBelow), DROPDOWN_MIN_HEIGHT)}px`;
+        }
+      } else {
+        // Anchor with bottom so short or filtered lists stay flush above the input
+        this.el.style.top = 'auto';
+        this.el.style.bottom = `${Math.max(0, vh - rect.top + DROPDOWN_GAP)}px`;
+        this.el.classList.add('lpi__dropdown--above');
+        if (vh > 0 && spaceAbove < renderedHeight) {
+          this.el.style.maxHeight = `${Math.max(Math.floor(spaceAbove), DROPDOWN_MIN_HEIGHT)}px`;
+        }
+      }
     } else {
       // Inside .lpi — CSS handles positioning via top: 100% + position: relative parent.
       // Scrolling ancestors (e.g. a modal body) clip the list, so measure the room
@@ -579,7 +676,10 @@ export class Dropdown {
   private updateLiveRegion(): void {
     if (this.liveRegion) {
       const count = this.filteredItems.length;
-      this.liveRegion.textContent = `${count} ${count === 1 ? 'result' : 'results'}`;
+      const formatter = this.options.labels?.resultsCount;
+      this.liveRegion.textContent = formatter
+        ? formatter(count)
+        : `${count} ${count === 1 ? 'result' : 'results'}`;
     }
   }
 }

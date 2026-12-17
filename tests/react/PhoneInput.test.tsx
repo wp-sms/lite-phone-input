@@ -5,6 +5,8 @@ import { act } from 'react';
 import { PhoneInput } from '../../src/react/PhoneInput';
 import type { PhoneInputRef } from '../../src/react/PhoneInput';
 
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -340,5 +342,48 @@ describe('native input props', () => {
     const input = container.querySelector('input')!;
     render(<PhoneInput defaultCountry="US" />);
     expect(input.disabled).toBe(false);
+  });
+
+  it('does not jump cursor when re-rendering with inline array/object props', () => {
+    render(
+      <PhoneInput
+        defaultCountry="US"
+        separateDialCode
+        initialValue="+12025551234"
+        allowedCountries={['US', 'GB']}
+        preferredCountries={['US', 'GB']}
+        labels={{ searchPlaceholder: 'Find...' }}
+        style={{ width: '100%' }}
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>('.lpi__input')!;
+    input.focus();
+    input.setSelectionRange(3, 3);
+
+    // Re-render with fresh inline array & object literals (same values)
+    render(
+      <PhoneInput
+        defaultCountry="US"
+        separateDialCode
+        initialValue="+12025551234"
+        allowedCountries={['US', 'GB']}
+        preferredCountries={['US', 'GB']}
+        labels={{ searchPlaceholder: 'Find...' }}
+        style={{ width: '100%' }}
+      />,
+    );
+    expect(input.selectionStart).toBe(3);
+  });
+
+  it('syncs showFlags, labels, and containerClass prop updates', () => {
+    render(<PhoneInput defaultCountry="US" showFlags={false} containerClass="cls-1" />);
+    expect(container.querySelector('.lpi__flag')).toBeNull();
+    expect(container.querySelector('.lpi')?.classList.contains('cls-1')).toBe(true);
+
+    render(<PhoneInput defaultCountry="US" showFlags={true} containerClass="cls-2" labels={{ selectCountry: 'Pick' }} />);
+    expect(container.querySelector('.lpi__flag')).not.toBeNull();
+    expect(container.querySelector('.lpi')?.classList.contains('cls-1')).toBe(false);
+    expect(container.querySelector('.lpi')?.classList.contains('cls-2')).toBe(true);
+    expect(container.querySelector('.lpi__trigger')?.getAttribute('aria-label')).toContain('Pick');
   });
 });

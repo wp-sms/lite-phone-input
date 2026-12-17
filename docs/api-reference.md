@@ -24,7 +24,7 @@ Pass these to `PhoneInput.mount(el, options)` (vanilla) or as props (React/Preac
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `defaultCountry` | `string` | — (required) | ISO 3166-1 alpha-2 code (e.g. `'US'`, `'GB'`) |
+| `defaultCountry` | `string` | first country | Optional ISO 3166-1 alpha-2 code (e.g. `'US'`, `'GB'`). Defaults to the first available country after filtering |
 | `allowedCountries` | `string[]` | `[]` (all) | Only show these countries. Empty = all |
 | `excludedCountries` | `string[]` | `[]` | Hide these countries from the dropdown |
 | `preferredCountries` | `string[]` | `[]` | Show these countries at the top of the dropdown |
@@ -50,13 +50,15 @@ Pass these to `PhoneInput.mount(el, options)` (vanilla) or as props (React/Preac
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `locale` | `string` | `undefined` | BCP 47 locale tag (e.g. `'fr'`, `'ar'`). Uses `Intl.DisplayNames` for country names in the dropdown |
+| `locale` | `string` | `undefined` | BCP 47 locale tag (e.g. `'fr'`, `'ar'`). Uses `Intl.DisplayNames` to translate and alphabetically sort country names in the dropdown and trigger `aria-label` |
+| `labels` | `PhoneInputLabels` | `undefined` | Override UI and accessible labels (`selectCountry`, `searchPlaceholder`, `searchLabel`, `countriesListLabel`, `close`, `noResults`, `resultsCount`) |
 
 ### Custom Rendering
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `renderFlag` | `(countryCode: string) => string` | `undefined` | Return custom HTML for a country's flag. Receives the ISO code, must return an HTML string |
+| `showFlags` | `boolean` | `true` | Show or hide country flags in the trigger and dropdown |
+| `renderFlag` | `(countryCode: string) => string \| Node` | `undefined` | Return custom HTML string or DOM `Node` (CSP Trusted Types safe) for a country's flag |
 
 ### Form Integration
 
@@ -104,13 +106,16 @@ Returned by `PhoneInput.mount()`.
 |---|---|---|
 | `getValue()` | `string` | E.164 string (e.g. `'+12025551234'`). Returns `''` if empty |
 | `getNationalNumber()` | `string` | National digits only (e.g. `'2025551234'`) |
-| `getCountry()` | `{ code: string; dialCode: string; name: string }` | Currently selected country |
+| `getCountry()` | `Country` | Shallow copy of the currently selected `Country` object |
 | `setValue(e164: string)` | `void` | Set the value. Auto-detects country from dial code prefix |
 | `setCountry(code: string)` | `void` | Change the selected country. Reformats existing digits with the new mask |
+| `focus()` | `void` | Focus the underlying `<input>` element |
+| `reset()` | `void` | Restore the mount-time phone value and country |
+| `getInput()` | `HTMLInputElement` | Return the underlying `<input>` element |
 | `isValid()` | `boolean` | Whether the current value passes length validation |
 | `validate()` | `ValidationResult` | Rich validation result (see [ValidationResult](#validationresult)) |
 | `setOptions(opts)` | `void` | Update options without remounting. Accepts `Partial<PhoneInputOptions>` |
-| `destroy()` | `void` | Remove all DOM elements and event listeners |
+| `destroy()` | `void` | Remove the widget's DOM element and event listeners (preserves sibling elements) |
 
 ### Static Methods
 
@@ -181,9 +186,12 @@ phoneRef.current.setCountry('GB');
 
 | Method | Returns | Description |
 |---|---|---|
+| `focus()` | `void` | Focus the underlying `<input>` element |
+| `reset()` | `void` | Restore the mount-time phone value and country |
+| `getInput()` | `HTMLInputElement \| null` | Return the underlying `<input>` element |
 | `getValue()` | `string` | E.164 string |
 | `getNationalNumber()` | `string` | National digits only |
-| `getCountry()` | `{ code: string; dialCode: string; name: string }` | Selected country |
+| `getCountry()` | `Country` | Selected `Country` object |
 | `setValue(e164: string)` | `void` | Set value programmatically |
 | `setCountry(code: string)` | `void` | Change country |
 | `isValid()` | `boolean` | Length validation check |
@@ -205,6 +213,9 @@ Imported from the root `'lite-phone-input'` path. Framework-agnostic, usable on 
 
 | Function | Signature | Description |
 |---|---|---|
+| `parsePhone` | `(input: string, defaultCountry?: string) => ParsedPhone` | Parse and validate any phone string (E.164, `00`, `tel:`, bidi marks, non-ASCII digits, or national) |
+| `formatE164` | `(e164: string, style?: 'international' \| 'national') => string` | Format a stored E.164 number for human display |
+| `isValidPhone` | `(input: string, countryCode?: string) => boolean` | Convenience boolean check for validating any phone string |
 | `formatPhone` | `(digits: string, pattern: string \| null) => string` | Format digits according to a country's mask. `X` = digit placeholder. Falls back to grouping every 4 digits if no pattern |
 | `validatePhone` | `(digits: string, country: Country) => ValidationResult` | Validate national digit count against a country's min/max lengths |
 | `getFlag` | `(code: string) => string` | Compute emoji flag from ISO 3166-1 alpha-2 code (e.g. `'US'` → `'🇺🇸'`) |
@@ -310,7 +321,7 @@ interface ValidationResult {
 
 ```ts
 interface PhoneInputOptions {
-  defaultCountry: string;
+  defaultCountry?: string;
   allowedCountries?: string[];
   excludedCountries?: string[];
   preferredCountries?: string[];
@@ -322,7 +333,9 @@ interface PhoneInputOptions {
   placeholder?: string | 'auto';
   disabled?: boolean;
   locale?: string;
-  renderFlag?: (countryCode: string) => string;
+  showFlags?: boolean;
+  renderFlag?: (countryCode: string) => string | Node;
+  labels?: PhoneInputLabels;
   hiddenInput?: { phone?: string; country?: string };
   inputAttributes?: Record<string, string>;
   initialValue?: string;

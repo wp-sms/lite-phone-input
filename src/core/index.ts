@@ -2,6 +2,8 @@ export type {
   Country,
   CountryCode,
   CountryData,
+  ParsedPhone,
+  PhoneInputLabels,
   PhoneInputOptions,
   ValidationResult,
 } from './types';
@@ -21,6 +23,12 @@ export {
   extractDigits,
   normalizeNumerals,
 } from './format';
+
+export {
+  parsePhone,
+  formatE164,
+  isValidPhone,
+} from './parse';
 
 export { validatePhone } from './validate';
 

@@ -14,7 +14,7 @@ try {
     const consumer = join(temporary, `react-${major}`);
     execFileSync(npm, ['install', '--prefix', consumer, '--ignore-scripts', '--no-audit', '--no-fund', tarball, `react@${major}`, `react-dom@${major}`, `@types/react@${major}`, `preact@${preact}`, 'react-hook-form@7', 'formik@2'], { stdio: 'pipe' });
     const esm = `import assert from 'node:assert/strict';
-import { countries, validatePhone } from 'lite-phone-input';
+import { countries, formatE164, isValidPhone, parsePhone, validatePhone } from 'lite-phone-input';
 import { PhoneInput as Vanilla } from 'lite-phone-input/vanilla';
 import { PhoneInput } from 'lite-phone-input/react';
 import { PhoneInput as Preact } from 'lite-phone-input/preact';
@@ -24,6 +24,9 @@ assert(countries.length >= 240);
 assert.equal(typeof Vanilla.mount, 'function');
 assert.equal(typeof Preact, 'function');
 assert.equal(validatePhone('2025551234', countries.find(c => c.code === 'US')).valid, true);
+assert.equal(parsePhone('+12368791999').country?.code, 'CA');
+assert.equal(formatE164('+12025551234'), '+1 202 555 1234');
+assert.equal(isValidPhone('+78121234567'), true);
 assert.equal(renderToString(React.createElement(PhoneInput, { defaultCountry: 'US' })), '<div></div>');`;
     writeFileSync(join(consumer, 'smoke.mjs'), esm);
     execFileSync(process.execPath, ['smoke.mjs'], { cwd: consumer, stdio: 'inherit' });
@@ -34,13 +37,13 @@ assert(require.resolve('lite-phone-input/styles').endsWith('styles.css'));`);
     const types = `import { PhoneInput, type PhoneInputRef } from 'lite-phone-input/react';
 import { PhoneInput as Preact, type PhoneInputProps as PreactProps } from 'lite-phone-input/preact';
 import { PhoneInput as Vanilla } from 'lite-phone-input/vanilla';
-import { validatePhone, countries } from 'lite-phone-input';
+import { validatePhone, parsePhone, formatE164, isValidPhone, countries } from 'lite-phone-input';
 const ref = {} as PhoneInputRef; ref.focus(); ref.reset(); ref.setValue('+12025551234');
 const preactProps: PreactProps = { defaultCountry: 'US', placeholder: 'Phone', autoComplete: 'tel' };
 // Fails if the Preact input attribute types stop resolving (they would silently become \`any\`).
 // @ts-expect-error onBlur must be an event handler
 const badPreactProps: PreactProps = { defaultCountry: 'US', onBlur: 123 };
-void [PhoneInput, Preact, Vanilla, validatePhone('2025551234', countries[0]), preactProps, badPreactProps];`;
+void [PhoneInput, Preact, Vanilla, validatePhone('2025551234', countries[0]), parsePhone('+12025551234'), formatE164('+12025551234'), isValidPhone('+12025551234'), preactProps, badPreactProps];`;
     for (const extension of ['mts', 'cts']) writeFileSync(join(consumer, `consumer.${extension}`), types);
     const examples = [...readFileSync('docs/form-integration.md', 'utf8').matchAll(/```tsx\n([\s\S]*?)```/g)];
     const exampleFiles = examples.map((match, i) => {

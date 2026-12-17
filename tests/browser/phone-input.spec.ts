@@ -93,10 +93,13 @@ test('closed shadow root permits real mouse selection and outside dismissal', as
   expect(await page.evaluate(() => !!(window as any).shadow.querySelector('.lpi__dropdown'))).toBe(false);
 });
 
-test('widget passes automated accessibility checks closed and open', async ({ page }) => {
+test('widget passes automated accessibility checks closed, open, and empty search', async ({ page }) => {
   await mount(page);
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: /Select country/ }).click();
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
+  await page.getByRole('combobox', { name: 'Search countries' }).fill('zzzzzz');
+  await expect(page.locator('.lpi__empty')).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
 });
 
@@ -201,4 +204,20 @@ test('inline list fits and scrolls correctly inside a scaled modal', async ({ pa
   const result = await layout(page);
   expect(result).toMatchObject({ fitsInBody: true, highlightInList: true });
   expect(result.listScrollTop).toBeGreaterThan(0);
+});
+
+test('forward Delete skips formatting spaces and mobile fullscreen stays open on resize', async ({ page, isMobile }) => {
+  await mount(page, { separateDialCode: true, initialValue: '+12025551234' });
+  const input = page.locator('#phone');
+  await input.focus();
+  await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(3, 3));
+  await input.press('Delete');
+  await expect(input).toHaveValue('202 551 234');
+
+  if (isMobile) {
+    await page.getByRole('button', { name: /Select country/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await expect(page.getByRole('dialog')).toBeVisible();
+  }
 });

@@ -2,4 +2,4 @@
 
 export { PhoneInput } from './PhoneInput';
 export type { PhoneInputRef, PhoneInputProps } from './PhoneInput';
-export type { Country, ValidationResult } from '../core/types';
+export type { Country, PhoneInputLabels, ValidationResult } from '../core/types';

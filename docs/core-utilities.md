@@ -6,6 +6,9 @@ The root import (`'lite-phone-input'`) exports framework-agnostic functions for 
 
 ```js
 import {
+  parsePhone,
+  formatE164,
+  isValidPhone,
   formatPhone,
   validatePhone,
   getFlag,
@@ -29,6 +32,44 @@ import {
 - **Custom widgets** — build your own phone input using these primitives
 
 ## Functions
+
+### parsePhone
+
+Parse and validate any phone string — E.164 (`+447400123456`), `00`-prefixed, `tel:` URI, non-ASCII numerals, bidi-wrapped strings copied from WhatsApp/iOS Contacts, or a local number with `defaultCountry`.
+
+```js
+parsePhone('+447400123456');
+// { e164: '+447400123456', country: { code: 'GB', ... }, nationalNumber: '7400123456', valid: true, validation: { ... } }
+
+parsePhone('07400 123456', 'GB');
+// { e164: '+447400123456', country: { code: 'GB', ... }, nationalNumber: '7400123456', valid: true, validation: { ... } }
+```
+
+**Signature:** `(input: string, defaultCountry?: string) => ParsedPhone`
+
+### formatE164
+
+Format a stored E.164 phone number for human display (`'international'` or `'national'`).
+
+```js
+formatE164('+12025551234');             // '+1 202 555 1234'
+formatE164('+12025551234', 'national'); // '202 555 1234'
+formatE164('+447400123456', 'national'); // '07400 123456'
+```
+
+**Signature:** `(e164: string, style?: 'international' | 'national') => string`
+
+### isValidPhone
+
+One-line boolean validation helper wrapping `parsePhone()`.
+
+```js
+isValidPhone('+12025551234');        // true
+isValidPhone('07400 123456', 'GB');  // true
+isValidPhone('+1202');               // false
+```
+
+**Signature:** `(input: string, countryCode?: string) => boolean`
 
 ### formatPhone
 

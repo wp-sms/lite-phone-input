@@ -1,7 +1,20 @@
 import { createElement, forwardRef, useEffect, useImperativeHandle, useRef, type InputHTMLAttributes } from 'react';
-import { dynamicOptionKeys, syncInputProps, type NativeInputAttributes } from '../adapters/props';
-import type { PhoneInputOptions, ValidationResult } from '../core/types';
+import { dynamicOptionKeys, optionValuesEqual, syncInputProps, type NativeInputAttributes } from '../adapters/props';
+import type { Country, PhoneInputOptions, ValidationResult } from '../core/types';
 import { PhoneInput as VanillaPhoneInput } from '../vanilla/phone-input';
+
+const EMPTY_COUNTRY: Country = {
+  code: '',
+  dialCode: '',
+  name: '',
+  format: null,
+  nationalPrefix: null,
+  minLength: 0,
+  maxLength: 0,
+  priority: 0,
+  displayNationalPrefix: false,
+  exampleNumber: null,
+};
 
 export interface PhoneInputRef {
   focus(): void;
@@ -9,7 +22,7 @@ export interface PhoneInputRef {
   getInput(): HTMLInputElement | null;
   getValue(): string;
   getNationalNumber(): string;
-  getCountry(): { code: string; dialCode: string; name: string };
+  getCountry(): Country;
   setValue(e164: string): void;
   setCountry(code: string): void;
   isValid(): boolean;
@@ -49,7 +62,9 @@ export const PhoneInput = forwardRef<PhoneInputRef, PhoneInputProps>(
         placeholder: p.placeholder,
         disabled: p.disabled,
         locale: p.locale,
+        showFlags: p.showFlags,
         renderFlag: p.renderFlag,
+        labels: p.labels,
         hiddenInput: p.hiddenInput,
         containerClass: p.containerClass,
         dropdownContainer: p.dropdownContainer,
@@ -90,7 +105,7 @@ export const PhoneInput = forwardRef<PhoneInputRef, PhoneInputProps>(
       let hasChanges = false;
 
       for (const key of dynamicOptionKeys) {
-        if (props[key] !== prevOptsRef.current[key]) {
+        if (!optionValuesEqual(props[key], prevOptsRef.current[key])) {
           (opts as Record<string, unknown>)[key] = props[key];
           hasChanges = true;
         }
@@ -117,7 +132,7 @@ export const PhoneInput = forwardRef<PhoneInputRef, PhoneInputProps>(
       getValue: () => instanceRef.current?.getValue() ?? '',
       getNationalNumber: () => instanceRef.current?.getNationalNumber() ?? '',
       getCountry: () =>
-        instanceRef.current?.getCountry() ?? { code: '', dialCode: '', name: '' },
+        instanceRef.current?.getCountry() ?? { ...EMPTY_COUNTRY },
       setValue: (e164: string) => instanceRef.current?.setValue(e164),
       setCountry: (code: string) => instanceRef.current?.setCountry(code),
       isValid: () => instanceRef.current?.isValid() ?? false,

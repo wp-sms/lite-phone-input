@@ -74,7 +74,7 @@ A visually hidden `<div>` with `aria-live="polite"` announces the result count w
 
 | Key | Action |
 |---|---|
-| **Enter / Space** | Open the dropdown |
+| **Enter / Space / Arrow Down / Arrow Up** | Open the dropdown |
 
 ## Focus Management
 
@@ -92,7 +92,7 @@ The currently selected country is highlighted when the dropdown opens, and the l
 - When the dropdown opens, the search input is focused and announced as a combobox
 - As the user arrows through countries, `aria-activedescendant` updates to announce each option
 - The live region announces result counts as the user types in search (e.g., "5 results")
-- Each country option announces: flag + country name + dial code
+- Each country option announces country name + dial code (decorative flags and dropdown arrows have `aria-hidden="true"`)
 - The selected country has `aria-selected="true"`
 
 ## Disabled State

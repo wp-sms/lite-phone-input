@@ -33,7 +33,10 @@ Override any of these variables to match your design system:
 | `--lpi-border-color` | `#ccc` | Border color (container, trigger separator, dropdown) |
 | `--lpi-border-radius` | `4px` | Border radius of the container and dropdown |
 | `--lpi-text-color` | `#333` | Text color for all elements |
+| `--lpi-muted-color` | `#666` | Secondary text color (dial codes in list, close icon, empty state) |
+| `--lpi-focus-color` | `#4d90fe` | Focus ring and focused container border color |
 | `--lpi-hover-bg` | `#f5f5f5` | Background on hover for trigger and dropdown items |
+| `--lpi-search-focus-bg` | `var(--lpi-hover-bg, #fafafa)` | Background of the search input while focused |
 | `--lpi-selected-bg` | `#e8f0fe` | Background for the currently selected country |
 | `--lpi-highlight-bg` | `#f0f0f0` | Background for keyboard-highlighted dropdown item |
 | `--lpi-dropdown-bg` | `#fff` | Dropdown panel background |
@@ -58,9 +61,12 @@ All classes use BEM naming under the `.lpi` namespace.
 | `.lpi__dial-code` | Span | Dial code text (when `separateDialCode` is true) |
 | `.lpi__arrow` | Span | Dropdown arrow indicator (`▼`) |
 | `.lpi__input` | Input | The phone number `<input>` element |
-| `.lpi__dropdown` | Div | Dropdown panel (portal target) |
+| `.lpi__dropdown` | Div | Dropdown panel (portal target or inline) |
+| `.lpi__header` | Div | Flex row containing the search input and inline close button |
 | `.lpi__search` | Input | Search input inside the dropdown |
+| `.lpi__close` | Button | Inline close button (`×`) next to the search input |
 | `.lpi__list` | UL | Country list (`role="listbox"`) |
+| `.lpi__empty` | Div | Empty-state message shown when search has no matches |
 | `.lpi__option` | LI | Individual country item (`role="option"`) |
 | `.lpi__option-name` | Span | Country name text |
 | `.lpi__option-dial` | Span | Dial code text in dropdown item |
@@ -73,6 +79,7 @@ All classes use BEM naming under the `.lpi` namespace.
 |---|---|---|
 | `.lpi--disabled` | `.lpi` | `disabled: true` |
 | `.lpi--separate-dial-code` | `.lpi` | `separateDialCode: true` |
+| `.lpi--national-mode` | `.lpi` | `nationalMode: true` (without `separateDialCode`) |
 | `.lpi--open` | `.lpi` | Dropdown is open |
 | `.lpi__option--selected` | `.lpi__option` | Currently selected country |
 | `.lpi__option--highlighted` | `.lpi__option` | Keyboard-focused country |
@@ -156,26 +163,39 @@ Use `containerClass` to add Tailwind utility classes to the root element, and ov
 }
 ```
 
-## Custom Flag Rendering
+## Custom Flag Rendering & Windows Emoji Note
 
-Use the `renderFlag` callback to replace emoji flags with custom HTML:
+> **Windows note:** Windows 10 and 11 do not ship country flag glyphs in Segoe UI Emoji, so emoji flags render as two-letter codes (`US`, `GB`) on Windows browsers. If consistent graphical flags on Windows are important for your app, use `renderFlag` with SVG flags (for example, [`flag-icons`](https://github.com/lipis/flag-icons) or your own SVGs), or set `showFlags: false` to hide flags cleanly.
+
+Use the `renderFlag` callback to replace emoji flags with custom HTML or a DOM `Node` (CSP Trusted Types safe):
 
 ```js
 PhoneInput.mount(el, {
   defaultCountry: 'US',
   renderFlag(countryCode) {
-    return `<img src="/flags/${countryCode.toLowerCase()}.svg" width="20" height="15" alt="${countryCode}">`;
+    const img = document.createElement('img');
+    img.src = `/flags/${countryCode.toLowerCase()}.svg`;
+    img.width = 20;
+    img.height = 15;
+    img.alt = '';
+    return img;
   },
 });
 ```
 
-React/Preact:
+Or return an HTML string:
 
 ```jsx
 <PhoneInput
   defaultCountry="US"
-  renderFlag={(code) => `<img src="/flags/${code.toLowerCase()}.svg" width="20" height="15">`}
+  renderFlag={(code) => `<img src="/flags/${code.toLowerCase()}.svg" width="20" height="15" alt="">`}
 />
+```
+
+To hide flags completely:
+
+```jsx
+<PhoneInput defaultCountry="US" showFlags={false} />
 ```
 
 ## Mobile Fullscreen

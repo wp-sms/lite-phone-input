@@ -323,4 +323,32 @@ describe('native input props', () => {
     renderInto(<PhoneInput defaultCountry="US" />);
     expect(input.disabled).toBe(false);
   });
+
+  it('does not jump cursor when re-rendering with inline array/object props', () => {
+    renderInto(
+      <PhoneInput
+        defaultCountry="US"
+        separateDialCode
+        initialValue="+12025551234"
+        allowedCountries={['US', 'GB']}
+        preferredCountries={['US', 'GB']}
+        labels={{ searchPlaceholder: 'Find...' }}
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>('.lpi__input')!;
+    input.focus();
+    input.setSelectionRange(3, 3);
+
+    renderInto(
+      <PhoneInput
+        defaultCountry="US"
+        separateDialCode
+        initialValue="+12025551234"
+        allowedCountries={['US', 'GB']}
+        preferredCountries={['US', 'GB']}
+        labels={{ searchPlaceholder: 'Find...' }}
+      />,
+    );
+    expect(input.selectionStart).toBe(3);
+  });
 });

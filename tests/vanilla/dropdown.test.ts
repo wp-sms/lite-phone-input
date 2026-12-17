@@ -355,4 +355,133 @@ describe('Dropdown', () => {
       dropdown.destroy();
     });
   });
+
+  describe('v0.8 search, sorting, empty state, and resize/portal positioning', () => {
+    const intlCountries: Country[] = [
+      ...countries,
+      { code: 'TR', name: 'Türkiye', dialCode: '90', format: 'XXX XXX XXXX', nationalPrefix: '0', minLength: 10, maxLength: 10, priority: 0, displayNationalPrefix: true, exampleNumber: null },
+      { code: 'CW', name: 'Curaçao', dialCode: '599', format: 'X XXX XXXX', nationalPrefix: null, minLength: 7, maxLength: 8, priority: 0, displayNationalPrefix: false, exampleNumber: null },
+      { code: 'CI', name: 'Côte d’Ivoire', dialCode: '225', format: 'XX XX XX XXXX', nationalPrefix: null, minLength: 10, maxLength: 10, priority: 0, displayNationalPrefix: false, exampleNumber: null },
+      { code: 'AE', name: 'United Arab Emirates', dialCode: '971', format: 'XX XXX XXXX', nationalPrefix: '0', minLength: 9, maxLength: 9, priority: 0, displayNationalPrefix: true, exampleNumber: null },
+      { code: 'NL', name: 'Netherlands', dialCode: '31', format: 'X XXXX XXXX', nationalPrefix: '0', minLength: 9, maxLength: 9, priority: 0, displayNationalPrefix: true, exampleNumber: null },
+    ];
+
+    it('matches diacritics (Turkiye, Curacao, Cote) and common aliases (Turkey, UK, USA, UAE, Holland)', () => {
+      const { dropdown } = createDropdown({ countries: intlCountries });
+      expect(dropdown.search('Turkiye')[0].code).toBe('TR');
+      expect(dropdown.search('Turkey')[0].code).toBe('TR');
+      expect(dropdown.search('Curacao')[0].code).toBe('CW');
+      expect(dropdown.search('Cote')[0].code).toBe('CI');
+      expect(dropdown.search('Ivory Coast')[0].code).toBe('CI');
+      expect(dropdown.search('UK')[0].code).toBe('GB');
+      expect(dropdown.search('USA')[0].code).toBe('US');
+      expect(dropdown.search('UAE')[0].code).toBe('AE');
+      expect(dropdown.search('Holland')[0].code).toBe('NL');
+    });
+
+    it('matches localized diacritics and sorts alphabetically by locale', () => {
+      const { dropdown } = createDropdown({ countries: intlCountries, locale: 'fr' });
+      expect(dropdown.search('Etats-Unis')[0].code).toBe('US');
+      const all = dropdown.search('');
+      // In French, Allemagne (DE) sorts before États-Unis (US)
+      expect(all.findIndex(c => c.code === 'DE')).toBeLessThan(all.findIndex(c => c.code === 'US'));
+    });
+
+    it('shows empty state message when search returns no matches', async () => {
+      vi.useFakeTimers();
+      try {
+        const { dropdown, container } = createDropdown({
+          labels: { noResults: 'Nothing found', resultsCount: (n) => `${n} match(es)` },
+        });
+        dropdown.open(anchor);
+        const empty = container.querySelector<HTMLElement>('.lpi__empty')!;
+        expect(empty.hidden).toBe(true);
+
+        const search = container.querySelector<HTMLInputElement>('.lpi__search')!;
+        search.value = 'zzzzz';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+        vi.advanceTimersByTime(150);
+
+        expect(empty.hidden).toBe(false);
+        expect(empty.textContent).toBe('Nothing found');
+        expect(container.querySelector('.lpi__sr-only')?.textContent).toBe('0 match(es)');
+        dropdown.destroy();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('does not close mobile fullscreen or inline dropdown on window resize', () => {
+      const origMatchMedia = window.matchMedia;
+      try {
+        window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+        const { dropdown, onClose } = createDropdown();
+        dropdown.open(anchor);
+        window.dispatchEvent(new Event('resize'));
+        expect(onClose).not.toHaveBeenCalled();
+        dropdown.destroy();
+      } finally {
+        window.matchMedia = origMatchMedia;
+      }
+
+      const lpi = document.createElement('div');
+      document.body.appendChild(lpi);
+      lpi.appendChild(anchor);
+      const inline = createDropdown({ container: lpi });
+      inline.dropdown.open(anchor, lpi);
+      window.dispatchEvent(new Event('resize'));
+      expect(inline.onClose).not.toHaveBeenCalled();
+      inline.dropdown.destroy();
+    });
+
+    it('clamps portal dropdown inside viewport horizontally and anchors bottom when opening above', () => {
+      const box = document.createElement('div');
+      document.body.appendChild(box);
+      box.appendChild(anchor);
+      // Near right and bottom edges of 1024x768 viewport
+      vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({
+        top: 680,
+        bottom: 720,
+        left: 900,
+        right: 1020,
+        width: 120,
+        height: 40,
+        x: 900,
+        y: 680,
+        toJSON: () => ({}),
+      });
+      const portal = document.createElement('div');
+      document.body.appendChild(portal);
+      const { dropdown } = createDropdown({ container: portal });
+      dropdown.open(anchor, box);
+
+      const el = portal.querySelector<HTMLElement>('.lpi__dropdown')!;
+      expect(el.classList.contains('lpi__dropdown--above')).toBe(true);
+      expect(el.style.top).toBe('auto');
+      expect(parseFloat(el.style.bottom)).toBeGreaterThan(0);
+      expect(parseFloat(el.style.left) + parseFloat(el.style.width)).toBeLessThanOrEqual(window.innerWidth);
+      dropdown.destroy();
+    });
+
+    it('Tab moves from search to close button and closes at dialog boundaries', () => {
+      const { dropdown, container, onClose } = createDropdown();
+      dropdown.open(anchor);
+      const search = container.querySelector<HTMLInputElement>('.lpi__search')!;
+      const close = container.querySelector<HTMLButtonElement>('.lpi__close')!;
+
+      // Forward Tab on search stays open (moves focus to close)
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Forward Tab on close closes dialog and restores trigger focus
+      close.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      expect(onClose).toHaveBeenCalledWith(true);
+      onClose.mockClear();
+
+      // Backward Shift+Tab on search closes dialog
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+      expect(onClose).toHaveBeenCalledWith(true);
+      dropdown.destroy();
+    });
+  });
 });

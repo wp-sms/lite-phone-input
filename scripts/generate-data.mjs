@@ -612,7 +612,9 @@ async function main() {
     let mask = null;
     if (selectedFormat) {
       const example = t.mobileExample || t.fixedLineExample;
-      mask = convertToMask(selectedFormat.pattern, selectedFormat.format, example);
+      // Prefer intlFormat when available (e.g. Argentina drops its literal national "15" mobile prefix)
+      const fmtStr = selectedFormat.intlFormat || selectedFormat.format;
+      mask = convertToMask(selectedFormat.pattern, fmtStr, example);
     }
 
     // Derive displayPrefix flag: check if the selected format's

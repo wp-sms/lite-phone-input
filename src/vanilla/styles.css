@@ -40,7 +40,8 @@
 .lpi__trigger:focus-visible {
   outline: 2px solid var(--lpi-focus-color, #4d90fe);
   outline-offset: -2px;
-  border-radius: var(--lpi-border-radius, 4px) 0 0 var(--lpi-border-radius, 4px);
+  border-start-start-radius: var(--lpi-border-radius, 4px);
+  border-end-start-radius: var(--lpi-border-radius, 4px);
 }
 
 span.lpi__trigger {
@@ -91,7 +92,7 @@ span.lpi__trigger:hover {
 .lpi__dropdown {
   position: absolute;
   top: 100%;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
   margin-top: 2px;
   z-index: 1000;
@@ -116,13 +117,23 @@ span.lpi__trigger:hover {
   margin-bottom: 2px;
 }
 
+/* Header (search + inline close button) */
+.lpi__header {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--lpi-border-color, #ccc);
+  flex-shrink: 0;
+}
+
 /* Search */
 .lpi__search {
   display: block;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: var(--lpi-spacing, 8px);
   border: none;
-  border-bottom: 1px solid var(--lpi-border-color, #ccc);
+  background: transparent;
+  color: inherit;
   font-family: inherit;
   font-size: var(--lpi-font-size, 14px);
   outline: none;
@@ -130,7 +141,7 @@ span.lpi__trigger:hover {
 }
 
 .lpi__search:focus {
-  background: #fafafa;
+  background: var(--lpi-search-focus-bg, var(--lpi-hover-bg, #fafafa));
 }
 
 /* Country list */
@@ -156,12 +167,18 @@ span.lpi__trigger:hover {
   background: var(--lpi-hover-bg, #f5f5f5);
 }
 
+.lpi__option--selected {
+  background: var(--lpi-selected-bg, #e8f0fe);
+}
+
 .lpi__option--highlighted {
   background: var(--lpi-highlight-bg, #f0f0f0);
 }
 
-.lpi__option--selected {
-  background: var(--lpi-selected-bg, #e8f0fe);
+.lpi__empty {
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--lpi-muted-color, #666);
 }
 
 .lpi__option-name {
@@ -213,6 +230,9 @@ span.lpi__trigger:hover {
     bottom: 0;
     width: 100%;
     max-height: 100vh;
+    max-height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     border-radius: 0;
     z-index: 10000;
   }
@@ -222,6 +242,11 @@ span.lpi__trigger:hover {
     font-size: 16px;
   }
 
+  .lpi__dropdown--fullscreen .lpi__close {
+    padding: 0 16px;
+    font-size: 22px;
+  }
+
   .lpi__dropdown--fullscreen .lpi__option {
     padding: 12px 16px;
   }
@@ -229,14 +254,25 @@ span.lpi__trigger:hover {
 
 /* Visible dismissal also works with mobile touch and assistive technology. */
 .lpi__close {
-  align-self: flex-end;
-  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0 10px;
   border: 0;
   background: transparent;
-  color: inherit;
-  font: inherit;
+  color: var(--lpi-muted-color, #666);
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 1;
   cursor: pointer;
 }
+
+.lpi__close:hover {
+  color: inherit;
+  background: var(--lpi-hover-bg, #f5f5f5);
+}
+
 .lpi__close:focus-visible, .lpi__search:focus-visible {
   outline: 2px solid var(--lpi-focus-color, #4d90fe);
   outline-offset: -2px;

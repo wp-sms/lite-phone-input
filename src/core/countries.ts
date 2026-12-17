@@ -1,14 +1,17 @@
 import type { Country, CountryData } from './types';
 import rawData from '../../data/phone-countries.json';
-import { extractDigits, normalizeNumerals } from './format';
+import { cleanPhoneInput, extractDigits } from './format';
 
 /**
  * Compute flag emoji from ISO 3166-1 alpha-2 code.
  * Each letter is offset to a regional indicator symbol: A→🇦, B→🇧, etc.
  */
 export function getFlag(code: string): string {
+  const upper = code.toUpperCase();
+  if (!/^[A-Z]{2}$/.test(upper)) return '';
   return String.fromCodePoint(
-    ...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65),
+    0x1f1e6 + upper.charCodeAt(0) - 65,
+    0x1f1e6 + upper.charCodeAt(1) - 65,
   );
 }
 
@@ -85,13 +88,37 @@ export function getCountryByDialCode(
   return best;
 }
 
+/**
+ * Strip a country's national trunk prefix from national digits when safe.
+ * Prefixes starting with `0` or equal to `1` (NANP) never begin a valid NSN,
+ * whereas non-0/1 prefixes like `8` (RU/KZ/BY/TM) can be legitimate area or
+ * toll-free codes (e.g. +7 812 / +7 800) and are only stripped when the digit
+ * count exceeds `country.maxLength` (or when `forceStrip` is set for nationalMode).
+ */
+export function stripCountryNationalPrefix(
+  digits: string,
+  country: Country,
+  forceStrip = false,
+): string {
+  const prefix = country.nationalPrefix;
+  if (!prefix || !digits.startsWith(prefix)) return digits;
+  const remaining = digits.slice(prefix.length);
+  if (forceStrip) return remaining;
+  if (remaining.length === 0) return digits;
+  if (prefix.startsWith('0') || prefix === '1' || digits.length > country.maxLength) {
+    return remaining;
+  }
+  return digits;
+}
+
 /** Extract national number from an E.164 string, stripping dial code and national prefix. */
 export function getNationalNumber(e164: string, countryCode?: string): string {
   if (!e164) return '';
 
   const all = getAllCountries();
-  const normalized = normalizeNumerals(e164);
-  const digits = extractDigits(normalized);
+  const normalized = cleanPhoneInput(e164);
+  const international = normalized.startsWith('+') || normalized.startsWith('00');
+  const digits = extractDigits(normalized.startsWith('00') ? normalized.slice(2) : normalized);
 
   let country: Country | undefined;
 
@@ -99,7 +126,7 @@ export function getNationalNumber(e164: string, countryCode?: string): string {
     country = getCountryByCode(all, countryCode);
   }
 
-  if (!country && normalized.startsWith('+')) {
+  if (!country && international) {
     for (let len = Math.min(4, digits.length); len >= 1; len--) {
       const prefix = digits.slice(0, len);
       const match = getCountryByDialCode(all, prefix);
@@ -113,16 +140,9 @@ export function getNationalNumber(e164: string, countryCode?: string): string {
   if (!country) return digits;
 
   let national = digits;
-  if (normalized.startsWith('+') && digits.startsWith(country.dialCode)) {
+  if (international && digits.startsWith(country.dialCode)) {
     national = digits.slice(country.dialCode.length);
   }
 
-  if (country.nationalPrefix && national.startsWith(country.nationalPrefix)) {
-    const remaining = national.slice(country.nationalPrefix.length);
-    if (remaining.length > 0) {
-      national = remaining;
-    }
-  }
-
-  return national;
+  return stripCountryNationalPrefix(national, country);
 }

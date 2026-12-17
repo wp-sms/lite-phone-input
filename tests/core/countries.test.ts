@@ -21,6 +21,12 @@ describe('getFlag', () => {
   it('handles lowercase input', () => {
     expect(getFlag('us')).toBe(getFlag('US'));
   });
+
+  it('returns empty string for invalid codes', () => {
+    expect(getFlag('')).toBe('');
+    expect(getFlag('12')).toBe('');
+    expect(getFlag('USA')).toBe('');
+  });
 });
 
 describe('processCountryData', () => {
@@ -177,5 +183,16 @@ describe('getNationalNumber', () => {
 
   it('returns raw digits when no country matches', () => {
     expect(getNationalNumber('5551234567')).toBe('5551234567');
+  });
+
+  it('preserves leading 8 on valid 10-digit Russian numbers and strips only excess trunk 8', () => {
+    expect(getNationalNumber('+78121234567', 'RU')).toBe('8121234567');
+    expect(getNationalNumber('+789123456789', 'RU')).toBe('9123456789');
+  });
+
+  it('handles bidi marks, 00 prefix, and tel: URIs', () => {
+    expect(getNationalNumber('\u202A+44 7400 123456\u202C')).toBe('7400123456');
+    expect(getNationalNumber('00447400123456')).toBe('7400123456');
+    expect(getNationalNumber('tel:+1-202-555-1234')).toBe('2025551234');
   });
 });

@@ -48,17 +48,25 @@ PhoneInput.mount(el, {
 });
 ```
 
-This uses `Intl.DisplayNames` with `{ type: 'region' }` to translate country names. Falls back to English if the locale is not supported.
+This uses `Intl.DisplayNames` with `{ type: 'region' }` to translate country names, sort the dropdown alphabetically for that locale, and localize the trigger button's `aria-label`. Falls back to English if the locale is not supported.
+
+To translate UI labels (`"Search..."`, `"Close country selector"`, `"No countries found"`, etc.), pass the `labels` option:
 
 ```js
-// Japanese country names
-PhoneInput.mount(el, { defaultCountry: 'JP', locale: 'ja' });
-
-// Arabic country names
-PhoneInput.mount(el, { defaultCountry: 'SA', locale: 'ar' });
+PhoneInput.mount(el, {
+  defaultCountry: 'FR',
+  locale: 'fr',
+  labels: {
+    selectCountry: 'Choisir le pays',
+    searchPlaceholder: 'Rechercher...',
+    searchLabel: 'Rechercher un pays',
+    countriesListLabel: 'Pays',
+    close: 'Fermer le sélecteur de pays',
+    noResults: 'Aucun pays trouvé',
+    resultsCount: (n) => `${n} ${n === 1 ? 'résultat' : 'résultats'}`,
+  },
+});
 ```
-
-> **Note:** Only country names in the dropdown are localized. UI labels ("Search...") are not translated.
 
 ## Dropdown Portal
 
@@ -121,7 +129,7 @@ phone.setOptions({
 
 ### Dynamically updatable options
 
-`disabled`, `allowedCountries`, `excludedCountries`, `preferredCountries`, `allowDropdown`, `formatAsYouType`, `strict`, `separateDialCode`, `nationalMode`, `placeholder`, `locale`, `renderFlag`, `dropdownContainer`
+`disabled`, `allowedCountries`, `excludedCountries`, `preferredCountries`, `allowDropdown`, `formatAsYouType`, `strict`, `separateDialCode`, `nationalMode`, `placeholder`, `locale`, `showFlags`, `renderFlag`, `labels`, `containerClass`, `dropdownContainer`
 
 Changing `dropdownContainer` closes an open list; it opens in the new container next time.
 

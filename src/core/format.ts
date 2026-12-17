@@ -111,3 +111,15 @@ export function isNonAsciiDigit(ch: string): boolean {
   const code = ch.charCodeAt(0);
   return NUMERAL_BASES.some(base => code >= base && code <= base + 9);
 }
+
+/** Invisible bidi/zero-width format characters often copied from WhatsApp, iOS Contacts, Telegram. */
+const INVISIBLE_FORMAT_CHARS = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+/** Normalize numerals, strip invisible bidi/zero-width marks, trim, and strip optional `tel:` URI prefix. */
+export function cleanPhoneInput(value: string): string {
+  return normalizeNumerals(value)
+    .replace(INVISIBLE_FORMAT_CHARS, '')
+    .trim()
+    .replace(/^tel:/i, '')
+    .trim();
+}

@@ -52,10 +52,10 @@ lite-phone-input gives you formatting and validation in ~13KB with zero dependen
 | **Placeholder** | `autoPlaceholder` + `customPlaceholder` + `placeholderNumberType` | `placeholder: 'auto'` or custom string | intl-tel-input has more control |
 | **Country filtering** | `onlyCountries` / `excludeCountries` | `allowedCountries` / `excludedCountries` | Name difference |
 | **Preferred countries** | `countryOrder` (v26) | `preferredCountries` | — |
-| **Show/hide flags** | `showFlags: boolean` | Always shows (emoji) | lite has `renderFlag` for custom rendering |
+| **Show/hide flags** | `showFlags: boolean` | `showFlags: boolean` | Plus `renderFlag` for custom HTML or DOM Node |
 | **Dropdown portal** | `dropdownContainer` | `dropdownContainer` | Same concept |
 | **Fullscreen mobile** | `useFullscreenPopup` | Auto via CSS media query | lite uses CSS, not configurable |
-| **i18n (UI strings)** | 46+ language packs | No | lite only localizes country names via `Intl.DisplayNames` |
+| **i18n (UI strings)** | 46+ language packs | `labels` option | Pass custom UI/ARIA strings; country names via `locale` (`Intl.DisplayNames`) |
 | **Non-ASCII numeral normalization** | Supported (Arabic-Indic, Persian) | Supported (9 systems) | lite normalizes Arabic-Indic, Persian, Devanagari, Bengali, Thai, Lao, Myanmar, Khmer, and Fullwidth via `normalizeNumerals()` |
 | **RTL support** | Yes | Yes | Both use `dir="ltr"` on input |
 | **SSR safe** | Yes | Yes | Both guard `typeof window` |
@@ -88,14 +88,14 @@ lite-phone-input gives you formatting and validation in ~13KB with zero dependen
 | `containerClass` | `containerClass` | Same |
 | `dropdownContainer` | `dropdownContainer` | Same |
 | `countrySearch` | — | Always enabled |
-| `showFlags` | — | Always shows emoji. Use `renderFlag` for custom |
+| `showFlags` | `showFlags` | Same (`true` by default); use `renderFlag` for custom SVG/Node |
 | `autoPlaceholder` | `placeholder: 'auto'` | No aggressive/polite modes |
 | `customPlaceholder` | `placeholder: 'string'` | No callback variant |
 | `placeholderNumberType` | — | lite generates from example numbers |
 | `hiddenInput` (function) | `hiddenInput: { phone, country }` | Object instead of function |
 | `geoIpLookup` | `geoIpLookup` | Same callback pattern |
 | `loadUtils` | — | Not needed (built-in) |
-| `i18n` (UI strings) | — | No UI string translations |
+| `i18n` (UI strings) | `labels` | Override UI and accessible strings (`searchPlaceholder`, `close`, `noResults`, etc.) |
 | `countryNameLocale` | `locale` | Both use `Intl.DisplayNames` |
 | `fixDropdownWidth` | — | Not supported |
 | `useFullscreenPopup` | — | Auto via CSS media query |
@@ -214,14 +214,13 @@ If you rely on any of these features, evaluate whether you need them before migr
 2. **Multiple output formats** — NATIONAL, INTERNATIONAL, RFC3966 (E.164 only)
 3. **Precise validation** — full libphonenumber rules
 4. **Vue / Angular / Svelte adapters**
-5. **UI string translations** — 46+ languages
+5. **Built-in UI translation packs** — use the `labels` option to supply your own translated UI strings
 6. **Number extensions** and **phonewords**
 7. **Granular placeholder control** — aggressive/polite modes, number type, custom callback
 8. **Area code disambiguation** for shared dial codes (e.g. US vs Canada for `+1`)
 9. **`dropdownAlwaysOpen`** mode
 10. **`fixDropdownWidth`** control
-11. **`showFlags: false`** — hide flags entirely
-12. **Global instance registry** — `intlTelInput.getInstance(input)`
+11. **Global instance registry** — `intlTelInput.getInstance(input)`
 
 ---
 

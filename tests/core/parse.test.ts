@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getAllCountries, getCountryByCode } from '../../src/core/countries';
-import { parsePhoneValue } from '../../src/core/parse';
+import { formatE164, isValidPhone, parsePhone, parsePhoneValue } from '../../src/core/parse';
 
 const all = getAllCountries();
 const country = (code: string) => getCountryByCode(all, code)!;
@@ -56,5 +56,99 @@ describe('parsePhoneValue: NANP area codes (+1)', () => {
     const withoutCanada = all.filter((c) => c.code !== 'CA');
     expect(parse('+1 236 879 1999', 'US', withoutCanada).country?.code).toBe('US');
     expect(parse('236 879 1999', 'US', withoutCanada).country?.code).toBe('US');
+  });
+});
+
+describe('parsePhone', () => {
+  it('parses valid E.164 numbers including NANP area codes', () => {
+    const gb = parsePhone('+447400123456');
+    expect(gb.valid).toBe(true);
+    expect(gb.e164).toBe('+447400123456');
+    expect(gb.country?.code).toBe('GB');
+    expect(gb.nationalNumber).toBe('7400123456');
+
+    const ca = parsePhone('+12368791999');
+    expect(ca.valid).toBe(true);
+    expect(ca.country?.code).toBe('CA');
+  });
+
+  it('parses 00-prefixed, tel: URI, non-ASCII numerals, and WhatsApp bidi-wrapped values', () => {
+    expect(parsePhone('00447400123456')).toMatchObject({ valid: true, e164: '+447400123456' });
+    expect(parsePhone('tel:+1-202-555-1234')).toMatchObject({ valid: true, e164: '+12025551234' });
+    expect(parsePhone('\u202A+44 7400 123456\u202C')).toMatchObject({ valid: true, e164: '+447400123456' });
+    expect(parsePhone('\u200E+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹\u200F')).toMatchObject({ valid: true, e164: '+989123456789' });
+  });
+
+  it('preserves valid Russian numbers starting with 8 (St. Petersburg / 800)', () => {
+    expect(parsePhone('+78121234567')).toMatchObject({
+      valid: true,
+      e164: '+78121234567',
+      nationalNumber: '8121234567',
+    });
+    expect(parsePhone('+78005553535')).toMatchObject({
+      valid: true,
+      e164: '+78005553535',
+      nationalNumber: '8005553535',
+    });
+    expect(parsePhone('+789123456789')).toMatchObject({
+      valid: true,
+      e164: '+79123456789',
+      nationalNumber: '9123456789',
+    });
+  });
+
+  it('parses national numbers with defaultCountry', () => {
+    expect(parsePhone('202-555-1234', 'US')).toMatchObject({
+      valid: true,
+      e164: '+12025551234',
+      nationalNumber: '2025551234',
+    });
+    expect(parsePhone('07400 123456', 'GB')).toMatchObject({
+      valid: true,
+      e164: '+447400123456',
+      nationalNumber: '7400123456',
+    });
+  });
+
+  it('returns invalid_country for unknown dial codes or national numbers without defaultCountry', () => {
+    expect(parsePhone('+999123456')).toMatchObject({
+      valid: false,
+      country: null,
+      e164: '+999123456',
+      validation: { valid: false, reason: 'invalid_country' },
+    });
+    expect(parsePhone('2025551234')).toMatchObject({
+      valid: false,
+      country: null,
+      e164: '',
+      validation: { valid: false, reason: 'invalid_country' },
+    });
+  });
+});
+
+describe('formatE164', () => {
+  it('formats international numbers with dial code and country mask', () => {
+    expect(formatE164('+12025551234')).toBe('+1 202 555 1234');
+    expect(formatE164('+447400123456')).toBe('+44 7400 123456');
+    expect(formatE164('+5491123456789')).toBe('+54 9 11 2345 6789');
+  });
+
+  it('formats national style including display national prefix where applicable', () => {
+    expect(formatE164('+12025551234', 'national')).toBe('202 555 1234');
+    expect(formatE164('+447400123456', 'national')).toBe('07400 123456');
+  });
+
+  it('returns original input for empty or unrecognized numbers', () => {
+    expect(formatE164('')).toBe('');
+    expect(formatE164('+999123456')).toBe('+999123456');
+  });
+});
+
+describe('isValidPhone', () => {
+  it('validates E.164 and national numbers with countryCode', () => {
+    expect(isValidPhone('+12025551234')).toBe(true);
+    expect(isValidPhone('+1202')).toBe(false);
+    expect(isValidPhone('07400 123456', 'GB')).toBe(true);
+    expect(isValidPhone('2025551234')).toBe(false);
   });
 });

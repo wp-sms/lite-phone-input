@@ -54,8 +54,33 @@ export interface ValidationResult {
   currentDigits: number;
 }
 
+export interface ParsedPhone {
+  e164: string;
+  country: Country | null;
+  nationalNumber: string;
+  valid: boolean;
+  validation: ValidationResult;
+}
+
+export interface PhoneInputLabels {
+  /** Trigger button and dialog accessible label (default: 'Select country') */
+  selectCountry?: string;
+  /** Search input placeholder (default: 'Search...') */
+  searchPlaceholder?: string;
+  /** Search input accessible label (default: 'Search countries') */
+  searchLabel?: string;
+  /** Country listbox accessible label (default: 'Countries') */
+  countriesListLabel?: string;
+  /** Close button accessible label (default: 'Close country selector') */
+  close?: string;
+  /** Empty state message when search has no matches (default: 'No countries found') */
+  noResults?: string;
+  /** Screen reader live region formatter for search results count */
+  resultsCount?: (count: number) => string;
+}
+
 export interface PhoneInputOptions {
-  defaultCountry: string;
+  defaultCountry?: string;
   allowedCountries?: string[];
   excludedCountries?: string[];
   preferredCountries?: string[];
@@ -67,7 +92,11 @@ export interface PhoneInputOptions {
   placeholder?: string | 'auto';
   disabled?: boolean;
   locale?: string;
-  renderFlag?: (countryCode: string) => string;
+  /** Show country flags in the trigger and dropdown (default `true`). */
+  showFlags?: boolean;
+  renderFlag?: (countryCode: string) => string | Node;
+  /** Override UI and accessible labels for localization. */
+  labels?: PhoneInputLabels;
   hiddenInput?: { phone?: string; country?: string };
   inputAttributes?: Record<string, string>;
   initialValue?: string;

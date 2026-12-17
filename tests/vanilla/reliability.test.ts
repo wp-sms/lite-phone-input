@@ -189,3 +189,142 @@ it('notifies a reset when only the country code changed', () => {
   expect(onChange).toHaveBeenCalledOnce();
   expect(onChange.mock.calls[0][0]).toBe('+12025551234');
 });
+
+describe('v0.8 hardening and API improvements', () => {
+  it('preserves Russian numbers starting with 8 across E.164, separateDialCode, and nationalMode', () => {
+    const { phone } = mount({ defaultCountry: 'RU', separateDialCode: true });
+    phone.setValue('+78121234567');
+    expect(phone.getValue()).toBe('+78121234567');
+    expect(phone.isValid()).toBe(true);
+
+    // Local 10-digit St. Petersburg input in separateDialCode
+    const local = mount({ defaultCountry: 'RU', separateDialCode: true });
+    local.input.value = '8121234567';
+    local.input.setSelectionRange(10, 10);
+    local.input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(local.phone.getValue()).toBe('+78121234567');
+    expect(local.phone.isValid()).toBe(true);
+
+    // Local 11-digit Russian number with leading trunk 8 strips trunk 8 even in strict mode
+    local.input.value = '89123456789';
+    local.input.setSelectionRange(11, 11);
+    local.input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    expect(local.phone.getValue()).toBe('+79123456789');
+    expect(local.phone.isValid()).toBe(true);
+
+    // nationalMode preserves +78121234567 and displays trunk 8 prefix
+    const nat = mount({ defaultCountry: 'RU', nationalMode: true });
+    nat.phone.setValue('+78121234567');
+    expect(nat.phone.getValue()).toBe('+78121234567');
+    expect(nat.input.value).toBe('8812 123 45 67');
+  });
+
+  it('handles Hungary multi-digit nationalPrefix (06) in nationalMode without duplicating prefix', () => {
+    const { phone, input } = mount({ defaultCountry: 'HU', nationalMode: true });
+    for (const typed of ['0', '06', '062']) {
+      input.value = typed;
+      input.setSelectionRange(typed.length, typed.length);
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      expect(input.value).toBe(typed);
+    }
+    expect(phone.getNationalNumber()).toBe('2');
+  });
+
+  it('strips invisible bidi marks and tel: prefixes on paste (WhatsApp / iOS Contacts)', () => {
+    const { phone, input } = mount({ defaultCountry: 'US', separateDialCode: true });
+    paste(input, '\u202A+44 7400 123456\u202C');
+    expect(phone.getCountry().code).toBe('GB');
+    expect(phone.getValue()).toBe('+447400123456');
+
+    paste(input, 'tel:+98-912-345-6789');
+    expect(phone.getCountry().code).toBe('IR');
+    expect(phone.getValue()).toBe('+989123456789');
+  });
+
+  it('forward Delete skips formatting spaces instead of getting stuck', () => {
+    const { phone, input } = mount({ defaultCountry: 'US', separateDialCode: true, initialValue: '+12025551234' });
+    expect(input.value).toBe('202 555 1234');
+    input.setSelectionRange(3, 3); // Right before the first space
+    const event = new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true });
+    input.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(phone.getNationalNumber()).toBe('202551234');
+    expect(input.value).toBe('202 551 234');
+    expect(input.selectionStart).toBe(3);
+  });
+
+  it('commits IME fullwidth digits on compositionend', () => {
+    const { phone, input } = mount({ defaultCountry: 'US', separateDialCode: true });
+    input.value = '２０２';
+    input.setSelectionRange(3, 3);
+    input.dispatchEvent(new Event('compositionend', { bubbles: true }));
+    expect(phone.getNationalNumber()).toBe('202');
+    expect(input.value).toBe('202');
+  });
+
+  it('destroy() removes only .lpi and preserves sibling elements in mount container', () => {
+    const wrapper = document.createElement('div');
+    const label = document.createElement('label');
+    label.textContent = 'Phone';
+    wrapper.appendChild(label);
+    document.body.appendChild(wrapper);
+
+    const phone = PhoneInput.mount(wrapper, { defaultCountry: 'US' });
+    expect(wrapper.querySelector('.lpi')).not.toBeNull();
+    phone.destroy();
+    expect(wrapper.querySelector('.lpi')).toBeNull();
+    expect(wrapper.contains(label)).toBe(true);
+  });
+
+  it('allows omitting defaultCountry and returns full Country from getCountry()', () => {
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const phone = PhoneInput.mount(el, { allowedCountries: ['GB'] });
+    instances.push(phone);
+    const country = phone.getCountry();
+    expect(country.code).toBe('GB');
+    expect(country.format).toBe('XXXX XXXXXX');
+    expect(country.minLength).toBe(9);
+    expect(country.maxLength).toBe(10);
+  });
+
+  it('supports showFlags: false, Node return from renderFlag, labels, locale aria-label, and dynamic containerClass', () => {
+    const svg = () => {
+      const span = document.createElement('span');
+      span.className = 'custom-node-flag';
+      span.textContent = 'FLAG';
+      return span;
+    };
+    const { phone, el, trigger } = mount({
+      defaultCountry: 'DE',
+      locale: 'fr',
+      showFlags: false,
+      containerClass: 'cls-a',
+      labels: {
+        selectCountry: 'Choisir le pays',
+        searchPlaceholder: 'Rechercher...',
+        close: 'Fermer',
+        noResults: 'Aucun résultat',
+      },
+    });
+    expect(el.querySelector('.lpi__flag')).toBeNull();
+    expect(el.querySelector('.lpi')?.classList.contains('cls-a')).toBe(true);
+    expect(trigger.getAttribute('aria-label')).toContain('Choisir le pays');
+    expect(trigger.getAttribute('aria-label')).toContain('Allemagne');
+    expect(el.querySelector('.lpi__arrow')?.getAttribute('aria-hidden')).toBe('true');
+
+    // ArrowDown on trigger opens dropdown
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.querySelector('.lpi__dropdown')).not.toBeNull();
+    expect(document.querySelector<HTMLInputElement>('.lpi__search')?.placeholder).toBe('Rechercher...');
+    expect(document.querySelector('.lpi__close')?.getAttribute('aria-label')).toBe('Fermer');
+    expect(document.querySelector('.lpi__empty')?.textContent).toBe('Aucun résultat');
+
+    // Toggle showFlags on with DOM Node renderFlag + update containerClass
+    phone.setOptions({ showFlags: true, renderFlag: svg, containerClass: 'cls-b' });
+    expect(el.querySelector('.lpi__flag')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.lpi__flag .custom-node-flag')).not.toBeNull();
+    expect(el.querySelector('.lpi')?.classList.contains('cls-a')).toBe(false);
+    expect(el.querySelector('.lpi')?.classList.contains('cls-b')).toBe(true);
+  });
+});
