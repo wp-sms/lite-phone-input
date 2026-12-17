@@ -1,7 +1,7 @@
 {
   "name": "lite-phone-input",
-  "version": "0.7.3",
-  "description": "Lightweight phone input with formatting, validation, and emoji flags — ~13KB gzipped",
+  "version": "0.8.0",
+  "description": "Lightweight phone input with formatting, validation, and emoji flags — ~14KB gzipped",
   "license": "MIT",
   "type": "module",
   "exports": {

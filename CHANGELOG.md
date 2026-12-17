@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Added
+
+- `parsePhone()`, `formatE164()`, and `isValidPhone()` core utilities exported from `'lite-phone-input'`.
+- `labels` option (`PhoneInputLabels`) to localize UI and accessible strings (`selectCountry`, `searchPlaceholder`, `searchLabel`, `countriesListLabel`, `close`, `noResults`, `resultsCount`).
+- `showFlags` option (default `true`) to cleanly hide flags when not needed.
+- `renderFlag` now accepts returning a DOM `Node` (`HTMLElement` / `SVGElement`) in addition to an HTML string (CSP Trusted Types safe).
+- Empty-state message (`.lpi__empty`) when country search returns no matches.
+- `defaultCountry` is now optional (falls back to the first available country after filtering).
+- `containerClass`, `showFlags`, and `labels` can now be updated dynamically via `setOptions()` or React/Preact props.
+- `ArrowDown` / `ArrowUp` on the focused country trigger opens the country selector.
+
+### Changed
+
+- `getCountry()` now returns a shallow copy of the full `Country` object (backwards-compatible superset of `{ code, dialCode, name }`).
+- Dropdown close button (`×`) is now placed inline alongside the search input inside `.lpi__header`.
+- Localized country lists (`locale`) are now sorted alphabetically for that locale and also localize the trigger button's `aria-label`.
+- Code-split ESM/CJS builds share a single copy of country data and widget code across `core`, `vanilla`, `react`, and `preact` subpaths.
+- Regenerated Argentina (`AR`) format mask using `intlFormat` (`X XX XXXX XXXX` instead of 12-digit `XX XX XXXX XXXX`).
+
+### Fixed
+
+- Preserve valid Russian/CIS numbers starting with `8` (e.g. St. Petersburg `+7 812`, toll-free `+7 800`); only strip trunk `8` when digits exceed `maxLength` (or in `nationalMode`).
+- Fix Hungary (`HU`) multi-digit national prefix (`06`) in `nationalMode` duplicating into `060` when typing `0`.
+- Strip invisible Unicode bidi/zero-width marks (`\u202A`, `\u200E`, etc., common when pasting from WhatsApp, Telegram, and iOS Contacts) and `tel:` URI prefixes before parsing.
+- Keep mobile fullscreen, inline dropdowns, and height-only resizes (virtual keyboard / address bar) from closing the country picker.
+- Fix React/Preact cursor jumps caused by inline array/object props (`allowedCountries`, `preferredCountries`, `excludedCountries`, `labels`, `style`) triggering unnecessary `setOptions()` / style resets.
+- Fix forward `Delete` key getting stuck before formatting spaces/separators.
+- Handle `compositionend` for CJK IME fullwidth digits.
+- Fix portal dropdown horizontal clamping (including RTL right-edge overflow) and upward bottom-anchoring (no floating gap on short or filtered lists).
+- Fix dark mode on `.lpi__search` (removed hardcoded white focus background, added `background: transparent; color: inherit`).
+- Fix `.lpi__option--highlighted` visibility over `.lpi__option--selected`, add `aria-hidden="true"` on decorative flags and arrows, and use `100dvh` + safe-area insets for mobile fullscreen.
+- Fold diacritics (`Turkiye` → `Türkiye`, `Curacao` → `Curaçao`, `Etats-Unis`, Arabic alef variants) and match common search aliases (`Turkey`, `UK`, `USA`, `UAE`, `Holland`, `Ivory Coast`).
+- `destroy()` now removes only `.lpi` instead of wiping `el.innerHTML` (preserves sibling elements and avoids Trusted Types violations).
+
 ## [0.7.3] - 2026-12-13
 
 ### Upgrade notes
@@ -157,6 +193,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TypeScript-first** — written in TypeScript with full type definitions
 - **Zero runtime dependencies**
 
+[0.8.0]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/wp-sms/lite-phone-input/compare/v0.7.0...v0.7.1
